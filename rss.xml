@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>槽位对了，版本却滞后了</title>
+    <link>https://www.rotor1996.top/writing/86-slot-right-version-stale</link>
+    <guid>https://www.rotor1996.top/writing/86-slot-right-version-stale</guid>
+    <pubDate>Sun, 29 Nov 2026 00:00:00 GMT</pubDate>
+    <description>网关回源与槽位记录都指向蓝槽，容器镜像却比分支头旧了几小时，部署目录里还有分支上没有的源码；槽位只管流量去哪，版本要对三处证据才算数。</description>
+  </item>
+  <item>
     <title>构建成功了，切流却失败了</title>
     <link>https://www.rotor1996.top/writing/85-first-auto-cutover-rollback</link>
     <guid>https://www.rotor1996.top/writing/85-first-auto-cutover-rollback</guid>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>槽位对了，版本却滞后了 — rotor</title>
+<meta name="description" content="网关回源与槽位记录都指向蓝槽，容器镜像却比分支头旧了几小时，部署目录里还有分支上没有的源码；槽位只管流量去哪，版本要对三处证据才算数。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/86-slot-right-version-stale">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "槽位对了，版本却滞后了", "description": "网关回源与槽位记录都指向蓝槽，容器镜像却比分支头旧了几小时，部署目录里还有分支上没有的源码；槽位只管流量去哪，版本要对三处证据才算数。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-11-29", "mainEntityOfPage": "https://www.rotor1996.top/writing/86-slot-right-version-stale"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">AI 基础设施</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>槽位对了，版本却滞后了</h1><p>结论先说：查线上跑的是哪个版本，不能只看槽位对不对。一次核对里，网关的三处回源都指向蓝槽，槽位记录与路由也相符，但运行容器的镜像提交却比分支头旧了好几个小时；更麻烦的是，部署目录里还有一段分支上没有的身份认证入口源码。槽位正确只证明流量去了对的地方，不证明那个地方跑的是对的版本。版本要另外查：网关回源、容器镜像与启动时间、版本记录文件的完整提交与写入时间，三处证据对上才算数。</p>
+<h2>现象：三处证据，各说各话</h2>
+<p>2026-11-26 核对生产服务器上的 Agent 平台服务端，时间线是这样的：发布清单记录北京时间 11:12:47，蓝槽的 API 容器 11:13:56 启动，镜像提交为 <code>c1d98e3</code>。而同日上午 08:55:36，服务端仓库主分支的提交已经是 <code>238ead1</code>。两边的时间差不到三小时，提交却对不上。</p>
+<p>分歧不止这一处。当时代码仓库无法按完整线上提交号取回对象，等于仓库这一端暂时说不出话；与此同时，部署目录里还能找到主分支上没有的身份认证入口源码。也就是说，线上跑的东西既不在当时的主分支头上，也不完全是某个已知的旧版本：它有主分支没有的代码。</p>
+<p>到 17:31 重新拉取，主分支已经快进到 <code>92e49b2</code>，版本工具确认 <code>c1d98e3</code> 是它的祖先。线上提交的来源这才闭合：它确实是主分支历史里的一个点，只是比当天上午的主分支头旧。槽位与路由全程没有错，错的是&quot;槽位对了就等于版本对了&quot;这个假设。</p>
+<h2>版本有三个来源，各说各话</h2>
+<p>这次核对里出现了三种&quot;版本&quot;。路由版本只描述流量的去向：网关把请求送到哪个槽，槽位记录写的是哪个槽，它的回答是&quot;蓝槽&quot;，没错，但不描述槽里跑的是什么。仓库版本描述的是仓库的最新状态：主分支头的回答一天之内变了三次，上午 <code>238ead1</code>，下午 <code>92e49b2</code>，而线上实际跑的是更早的 <code>c1d98e3</code>。把分支头当成线上版本，等于把&quot;最新&quot;当成&quot;已部署&quot;。部署版本描述的才是线上正在跑的东西：容器实际用的镜像、版本记录文件里的完整提交与写入时间。最难一下子拿到，但只有它能揭示版本滞后了几个小时，还有一段分支上没有的源码。</p>
+<p>只信其中一种，就会得出片面的结论：信路由，会说&quot;切过去了，没问题&quot;；信分支头，会说&quot;线上已经是最新&quot;；三种说法各对一部分，合起来才是一次完整的核对。</p>
+<h2>查版本要对三处证据</h2>
+<p>排查发布时刻的版本，应该按这个顺序核对三处证据：网关回源、运行容器的镜像与启动时间、版本记录文件的完整提交与写入时间。</p>
+<p>网关回源确认流量去了哪个槽；容器镜像确认槽里跑的是哪个提交，启动时间确认这个容器是不是本次发布启动的；版本记录文件确认部署动作写下的是哪个提交、什么时候写的。三处的时间与提交号要能互相印证：清单 11:12:47，容器 11:13:56 启动，镜像 <code>c1d98e3</code>，这个链条才闭合。</p>
+<p>单看任何一处都会漏东西：只看容器镜像，不知道流量是不是真的进了这个槽；只看网关回源，不知道槽里的版本新旧；只看版本记录文件，不知道它写的是计划还是现实。三处证据里任何一处对不上，都要先弄清分歧，而不是挑一个顺眼的当答案。</p>
+<p>这次核对里，代码仓库一度无法按完整提交号取回对象：仓库不是永远在线的证人。当仓库说不出话时，部署目录里的源码和容器检查结果就是剩下的证据。</p>
+<h2>分支头不是版本，别拿它覆盖线上</h2>
+<p>这次最值得记的教训，是版本来源存在分歧时的处理顺序：先比较提交历史与部署源码，再决定要不要动线上；绝不能按分支头直接覆盖线上独有改动。</p>
+<p>部署目录里那段主分支没有的身份认证入口源码，就是原因。如果当时有人看到&quot;线上比分支头旧&quot;，顺手按分支头重新部署一次，那段源码会被直接抹掉，而抹掉它的人甚至不知道它存在过。线上独有改动不一定是好改动：它可能是没合入的修复，可能是临时绕过的补丁，也可能是早就该清理的残留。但在弄清楚之前，它首先是一段真实存在的代码，覆盖它等于删除一段没有备份的改动。</p>
+<p>正确的顺序是反过来的：先确认线上提交在主分支历史里的位置，再比较部署源码与主分支的差异，最后才决定是合入、回退还是保留。这次 <code>c1d98e3</code> 被确认为 <code>92e49b2</code> 的祖先，来源闭合后，滞后才从&quot;不明版本&quot;变成&quot;已知的旧版本&quot;，后续处理才有依据。</p>
+<h2>代码同步和数据库升级，分开验</h2>
+<p>核对的尾巴还有一处分歧：17:31 主分支同步完成后，数据库的迁移记录与主分支相比仍有 4 项待执行。代码到了，数据库还没跟上。</p>
+<p>这是两种不同的&quot;同步&quot;：代码同步是仓库里的提交到了哪一步，数据库升级是迁移记录执行到了哪一步。一个完成了，另一个可能还在排队。把两者混在一起验，只会得到一个含糊的&quot;基本同步了&quot;，4 项待执行的迁移就藏在这个含糊里。核对要分开做：代码对提交历史，数据库对迁移记录，两边各自闭合才算同步完成。</p>
+<h2>验证与边界</h2>
+<p>这次复盘的结论来自同一天的核对记录：网关回源、容器检查结果、发布清单、版本记录文件和代码仓库的提交历史，都是当天的原始记录，不是事后推断。</p>
+<p>边界有两处。第一，这次核对的是服务端，同一天前端与网关的发布走另一条路，两个发布口的版本核对不在本次范围内。第二，核对只回答了&quot;线上跑的是哪个版本&quot;，没有回答&quot;线上应不应该跑这个版本&quot;：滞后的版本是否包含已知问题、那段分支上没有的源码该不该保留，都需要另一次判断。</p>
+<p>一句话收束：槽位只管流量去哪，版本要看三处证据对不对得上；分支头是仓库的最新状态，不是线上的当前状态。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "槽位对了，版本却滞后了", "en": "The Slot Was Right. The Version Was Stale."}, "body": {"zh": "<p>结论先说：查线上跑的是哪个版本，不能只看槽位对不对。一次核对里，网关的三处回源都指向蓝槽，槽位记录与路由也相符，但运行容器的镜像提交却比分支头旧了好几个小时；更麻烦的是，部署目录里还有一段分支上没有的身份认证入口源码。槽位正确只证明流量去了对的地方，不证明那个地方跑的是对的版本。版本要另外查：网关回源、容器镜像与启动时间、版本记录文件的完整提交与写入时间，三处证据对上才算数。</p>\n<h2>现象：三处证据，各说各话</h2>\n<p>2026-11-26 核对生产服务器上的 Agent 平台服务端，时间线是这样的：发布清单记录北京时间 11:12:47，蓝槽的 API 容器 11:13:56 启动，镜像提交为 <code>c1d98e3</code>。而同日上午 08:55:36，服务端仓库主分支的提交已经是 <code>238ead1</code>。两边的时间差不到三小时，提交却对不上。</p>\n<p>分歧不止这一处。当时代码仓库无法按完整线上提交号取回对象，等于仓库这一端暂时说不出话；与此同时，部署目录里还能找到主分支上没有的身份认证入口源码。也就是说，线上跑的东西既不在当时的主分支头上，也不完全是某个已知的旧版本：它有主分支没有的代码。</p>\n<p>到 17:31 重新拉取，主分支已经快进到 <code>92e49b2</code>，版本工具确认 <code>c1d98e3</code> 是它的祖先。线上提交的来源这才闭合：它确实是主分支历史里的一个点，只是比当天上午的主分支头旧。槽位与路由全程没有错，错的是&quot;槽位对了就等于版本对了&quot;这个假设。</p>\n<h2>版本有三个来源，各说各话</h2>\n<p>这次核对里出现了三种&quot;版本&quot;。路由版本只描述流量的去向：网关把请求送到哪个槽，槽位记录写的是哪个槽，它的回答是&quot;蓝槽&quot;，没错，但不描述槽里跑的是什么。仓库版本描述的是仓库的最新状态：主分支头的回答一天之内变了三次，上午 <code>238ead1</code>，下午 <code>92e49b2</code>，而线上实际跑的是更早的 <code>c1d98e3</code>。把分支头当成线上版本，等于把&quot;最新&quot;当成&quot;已部署&quot;。部署版本描述的才是线上正在跑的东西：容器实际用的镜像、版本记录文件里的完整提交与写入时间。最难一下子拿到，但只有它能揭示版本滞后了几个小时，还有一段分支上没有的源码。</p>\n<p>只信其中一种，就会得出片面的结论：信路由，会说&quot;切过去了，没问题&quot;；信分支头，会说&quot;线上已经是最新&quot;；三种说法各对一部分，合起来才是一次完整的核对。</p>\n<h2>查版本要对三处证据</h2>\n<p>排查发布时刻的版本，应该按这个顺序核对三处证据：网关回源、运行容器的镜像与启动时间、版本记录文件的完整提交与写入时间。</p>\n<p>网关回源确认流量去了哪个槽；容器镜像确认槽里跑的是哪个提交，启动时间确认这个容器是不是本次发布启动的；版本记录文件确认部署动作写下的是哪个提交、什么时候写的。三处的时间与提交号要能互相印证：清单 11:12:47，容器 11:13:56 启动，镜像 <code>c1d98e3</code>，这个链条才闭合。</p>\n<p>单看任何一处都会漏东西：只看容器镜像，不知道流量是不是真的进了这个槽；只看网关回源，不知道槽里的版本新旧；只看版本记录文件，不知道它写的是计划还是现实。三处证据里任何一处对不上，都要先弄清分歧，而不是挑一个顺眼的当答案。</p>\n<p>这次核对里，代码仓库一度无法按完整提交号取回对象：仓库不是永远在线的证人。当仓库说不出话时，部署目录里的源码和容器检查结果就是剩下的证据。</p>\n<h2>分支头不是版本，别拿它覆盖线上</h2>\n<p>这次最值得记的教训，是版本来源存在分歧时的处理顺序：先比较提交历史与部署源码，再决定要不要动线上；绝不能按分支头直接覆盖线上独有改动。</p>\n<p>部署目录里那段主分支没有的身份认证入口源码，就是原因。如果当时有人看到&quot;线上比分支头旧&quot;，顺手按分支头重新部署一次，那段源码会被直接抹掉，而抹掉它的人甚至不知道它存在过。线上独有改动不一定是好改动：它可能是没合入的修复，可能是临时绕过的补丁，也可能是早就该清理的残留。但在弄清楚之前，它首先是一段真实存在的代码，覆盖它等于删除一段没有备份的改动。</p>\n<p>正确的顺序是反过来的：先确认线上提交在主分支历史里的位置，再比较部署源码与主分支的差异，最后才决定是合入、回退还是保留。这次 <code>c1d98e3</code> 被确认为 <code>92e49b2</code> 的祖先，来源闭合后，滞后才从&quot;不明版本&quot;变成&quot;已知的旧版本&quot;，后续处理才有依据。</p>\n<h2>代码同步和数据库升级，分开验</h2>\n<p>核对的尾巴还有一处分歧：17:31 主分支同步完成后，数据库的迁移记录与主分支相比仍有 4 项待执行。代码到了，数据库还没跟上。</p>\n<p>这是两种不同的&quot;同步&quot;：代码同步是仓库里的提交到了哪一步，数据库升级是迁移记录执行到了哪一步。一个完成了，另一个可能还在排队。把两者混在一起验，只会得到一个含糊的&quot;基本同步了&quot;，4 项待执行的迁移就藏在这个含糊里。核对要分开做：代码对提交历史，数据库对迁移记录，两边各自闭合才算同步完成。</p>\n<h2>验证与边界</h2>\n<p>这次复盘的结论来自同一天的核对记录：网关回源、容器检查结果、发布清单、版本记录文件和代码仓库的提交历史，都是当天的原始记录，不是事后推断。</p>\n<p>边界有两处。第一，这次核对的是服务端，同一天前端与网关的发布走另一条路，两个发布口的版本核对不在本次范围内。第二，核对只回答了&quot;线上跑的是哪个版本&quot;，没有回答&quot;线上应不应该跑这个版本&quot;：滞后的版本是否包含已知问题、那段分支上没有的源码该不该保留，都需要另一次判断。</p>\n<p>一句话收束：槽位只管流量去哪，版本要看三处证据对不对得上；分支头是仓库的最新状态，不是线上的当前状态。</p>", "en": "<p>The conclusion first: to find out which version is actually running in production, checking the slot is not enough. In one verification, all three gateway backends pointed at the blue slot, and the slot record matched the routing — yet the running container&#x27;s image commit was several hours older than the branch head. Worse, the deployment directory still held an identity-auth entry-point source file that the branch did not have. A correct slot only proves traffic went to the right place; it does not prove the right version is running there. The version has to be checked separately: gateway backends, the container image and its start time, and the full commit and write time in the version record file. Only when all three agree does the answer count.</p>\n<h2>The symptom: three pieces of evidence, three stories</h2>\n<p>On 2026-11-26, verifying the Agent platform server on the production host produced this timeline: the release manifest recorded 11:12:47 Beijing time, the blue slot&#x27;s API container started at 11:13:56, and its image commit was <code>c1d98e3</code>. But at 08:55:36 that same morning, the server repository&#x27;s main branch was already at <code>238ead1</code>. Less than three hours apart, and the commits did not match.</p>\n<p>There was more than one disagreement. At the time, the code repository could not fetch objects by the full production commit hash, so that end of the story temporarily went silent. Meanwhile, the deployment directory still contained an identity-auth entry-point source file that main did not have. In other words, what was running live was neither the main-branch head nor entirely a known old version: it had code that main did not.</p>\n<p>At 17:31, a fresh fetch showed main had fast-forwarded to <code>92e49b2</code>, and the version tool confirmed <code>c1d98e3</code> was its ancestor. Only then did the production commit&#x27;s origin close: it was genuinely a point in main&#x27;s history, just older than that morning&#x27;s head. The slot and the routing were never wrong. What was wrong was the assumption that &quot;the slot is right, so the version must be right.&quot;</p>\n<h2>The version has three sources, each telling its own story</h2>\n<p>This verification produced three kinds of &quot;version.&quot; The routing version only describes where traffic goes: which slot the gateway sends requests to, which slot the slot record names. Its answer was &quot;the blue slot&quot; — correct, but silent about what runs inside the slot. The repository version describes the latest state of the repository: the main-branch head changed its answer three times in one day — <code>238ead1</code> in the morning, <code>92e49b2</code> in the afternoon — while production was actually running the older <code>c1d98e3</code>. Treating the branch head as the production version is treating &quot;latest&quot; as &quot;deployed.&quot; The deployment version describes what is actually running live: the image the container really uses, the full commit and write time in the version record file. It is the hardest to get hold of at once, but only it can reveal that the version lagged by several hours and that the branch was missing a piece of source.</p>\n<p>Trusting any one of them gives a partial conclusion: trust routing and you say &quot;it cut over, no problem&quot;; trust the branch head and you say &quot;production is already the latest.&quot; Each of the three is partly right; only together do they make one complete verification.</p>\n<h2>Checking a version means checking three pieces of evidence</h2>\n<p>To pin down the version at release time, verify these three in order: the gateway backends, the running container&#x27;s image and start time, and the full commit and write time in the version record file.</p>\n<p>The gateway backends confirm which slot the traffic reached; the container image confirms which commit runs in that slot, and the start time confirms whether this container was started by this release; the version record file confirms which commit the deployment action wrote down, and when. Their times and commit hashes have to corroborate each other: manifest 11:12:47, container started 11:13:56, image <code>c1d98e3</code> — only then does the chain close.</p>\n<p>Any single one leaves a gap: the container image alone cannot tell you whether traffic really entered that slot; the gateway backends alone cannot tell you how old the version in the slot is; the version record file alone cannot tell you whether it records a plan or reality. If any of the three disagrees, stop and resolve the disagreement first instead of picking the answer you like.</p>\n<p>During this verification, the code repository was at one point unable to fetch objects by the full commit hash: a repository is not always an available witness. When it goes silent, the source in the deployment directory and the container inspection results are the evidence that remains.</p>\n<h2>The branch head is not the version — don&#x27;t let it overwrite production</h2>\n<p>The lesson most worth keeping from this is the order of operations when version sources disagree: compare the commit history with the deployed source before deciding whether to touch production, and never overwrite a production-only change with the branch head.</p>\n<p>The identity-auth entry-point source in the deployment directory is the reason. Had someone seen &quot;production is older than the branch head&quot; and redeployed from the head, that source would have been wiped out — and the person wiping it would not even have known it existed. A production-only change is not necessarily a good change: it may be an unmerged fix, a temporary workaround patch, or leftover residue long past cleaning. But before it is understood, it is first a real piece of code, and overwriting it deletes a change with no backup.</p>\n<p>The correct order is the reverse: first confirm where the production commit sits in main&#x27;s history, then compare the deployed source against main, and only then decide whether to merge, roll back, or keep it. Here, <code>c1d98e3</code> was confirmed as an ancestor of <code>92e49b2</code>; once the origin closed, the lag changed from &quot;unknown version&quot; to &quot;a known old version,&quot; and only then did further action have a basis.</p>\n<h2>Code sync and database upgrade are verified separately</h2>\n<p>One more disagreement trailed the verification: at 17:31, after main had finished syncing, the database migration record still had 4 items pending against main. The code had arrived; the database had not caught up.</p>\n<p>These are two different kinds of &quot;sync&quot;: code sync is how far the repository&#x27;s commits have reached, and database upgrade is how far the migration record has executed. One can be done while the other is still queued. Verifying them together yields only a vague &quot;basically synced,&quot; and the 4 pending migrations hide inside that vagueness. Verify them separately: code against commit history, database against the migration record. Only when each side closes on its own does sync count as complete.</p>\n<h2>Verification and boundaries</h2>\n<p>The conclusions of this review come from the same day&#x27;s verification records: gateway backends, container inspection results, the release manifest, the version record file, and the code repository&#x27;s commit history — original records from the day itself, not later inference.</p>\n<p>There are two boundaries. First, this verification covered the server; the frontend and gateway releases that same day went through a different path, and version verification for those two release channels is outside this scope. Second, the verification only answered &quot;which version is running live,&quot; not &quot;whether that version should be running live&quot;: whether the stale version carries known issues, and whether the source that the branch lacks should be kept, each needs a separate judgment.</p>\n<p>One line to close: the slot only decides where traffic goes; the version is decided by whether three pieces of evidence agree. The branch head is the repository&#x27;s latest state, not production&#x27;s current state.</p>"}, "prev": {"url": "/writing/85-first-auto-cutover-rollback", "t": {"zh": "构建成功了，切流却失败了", "en": "The Build Succeeded. The Cutover Failed."}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"AI 基础设施", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"AI Infrastructure", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
