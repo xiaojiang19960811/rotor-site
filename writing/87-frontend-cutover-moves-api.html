@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前端切过去了，API 也跟着换了 — rotor</title>
+<meta name="description" content="网关把页面、静态资源和 API 转发到同一个端口，前端切流会连带改变 API 版本；先把新前端接到活动 API 上再换槽，发布前后核对 API 版本与容器身份。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/87-frontend-cutover-moves-api">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "前端切过去了，API 也跟着换了", "description": "网关把页面、静态资源和 API 转发到同一个端口，前端切流会连带改变 API 版本；先把新前端接到活动 API 上再换槽，发布前后核对 API 版本与容器身份。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-11-30", "mainEntityOfPage": "https://www.rotor1996.top/writing/87-frontend-cutover-moves-api"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">AI 基础设施</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>前端切过去了，API 也跟着换了</h1><p>结论先说：当前端和 API 共用同一个网关端口，切前端就不是只换前端。一次切流会同时换掉用户看到的页面和页面背后调用的接口版本，想只动一半，得先把新前端接到当前活动的 API 上验证通过，再替换目标槽前端并把端口恢复成固定值；发布前后还要核对 API 版本与核心容器身份。发布边界按流量实际经过什么画，不按仓库归谁管画。</p>
+<h2>现象：切的是前端，换的是两个版本</h2>
+<p>Agent 平台的管理后台由独立的前端仓库发布，旧仓库的发布任务面向另一个站点。生产网关把管理后台的页面、静态资源和 API 请求转发到同一个 Web 端口：浏览器打开页面、加载静态文件、调用接口，走的都是这一个入口。</p>
+<p>在这个结构下，直接把前端流量切到另一个后端槽，换掉的不只是页面。同一端口后面挂着前后端两套东西，切流动作本身不区分它们：前端去了新槽，API 也跟着去了新槽。发布人以为自己只换了前端，实际上前后端两个版本一起换了，接口行为可能在无人注意的情况下变了。</p>
+<p>这就是这次记录里最值得记的一点：切流的单位不是仓库，是端口后面挂着的全部东西。前端仓库独立，不等于前端发布独立。</p>
+<h2>仓库分开了，发布却分不开</h2>
+<p>前端仓和后端仓分开，是代码组织的边界，不是发布动作的边界。代码分仓解决的是谁改哪份代码、谁审哪次提交；发布解决的是线上流量去哪、跑的是哪个版本。两个边界不重合时，按代码边界去排发布计划，就会漏掉网关这一层。</p>
+<p>网关是那个把两者重新绑在一起的东西。发布计划里如果只写了&quot;前端发到新槽&quot;，却没写&quot;API 会跟着走&quot;，计划本身就是错的：它描述的动作和实际发生的动作不是同一个。</p>
+<p>判断一次发布牵连多广，不能看改了几个仓库，要看流量经过几个共享点：共享的端口、网关规则、部署锁都是牵连点，任何一个没进发布计划，切流后都会以意外的形式出现。</p>
+<h2>正确的顺序：先连活动 API，再换槽</h2>
+<p>这次记录的发布方法把顺序反过来了：不先换前端，而是先把新前端接到当前活动的 API 上。</p>
+<p>新前端先连活动 API，就是让新页面去调线上正在跑的那套接口，确认页面与接口能正常配合。通过之后，再替换目标槽的前端，并把端口恢复成固定值。顺序反过来——先换槽再验证——一旦新前端与新槽的接口不合，故障发现时前后端已经一起换了，回切要同时处理两个变量。</p>
+<p>锁也是这个方法的一部分。前后端发布共用部署目录的同一把锁，同一时间只能有一方在改部署状态。这把锁防的不是代码冲突，是发布动作互相覆盖：前端正在换槽时后端也在换槽，两个动作都以为自己是唯一的操作者，最后线上状态是谁的都说不清。</p>
+<p>固定端口同样关键。发布过程中端口可能临时变动，结束后必须恢复成固定值，否则下一次发布与回切都会对着一个会变的目标。端口是发布动作的锚点，锚点动了，所有&quot;发到哪里&quot;&quot;切回哪里&quot;的说法都会失真。</p>
+<h2>发布前后，核对什么</h2>
+<p>发布前后各核对一次，核对的对象是 API 的版本与核心容器的身份。</p>
+<p>发布前核对，是确认出发点：当前活动的 API 是哪个版本，核心容器是不是预期的那几个。没有这一步，发布后发现接口行为变了，也说不清是这次发布换的，还是它本来就是这样。</p>
+<p>发布后核对，是确认到达点：API 版本有没有按预期变、核心容器身份有没有被意外替换。切流动作本身不保证&quot;只换了想换的&quot;，只有核对能证明实际换了什么。两次核对的记录合起来，才是一次发布的可追溯证据：从哪个版本出发，到哪个版本结束，中间换了什么、没换什么。</p>
+<p>这和只核对前端页面能不能打开是两回事。页面能打开，只证明页面到了；接口版本对不对、容器身份变没变，页面本身看不出来。</p>
+<h2>验证与边界</h2>
+<p>这次方法的验证在本地完成：2026-11-26 用本地网关与容器编排走通了发布与回切，先连活动 API 再换槽的顺序、共用锁与固定端口恢复都按预期工作。生产接入待验收：本地验证通过的是方法本身，生产网关的真实转发规则与生产容器的实际状态，还要到生产环境再核对一次。</p>
+<p>边界有两处。第一，这次记录只覆盖前端的发布入口，同一天服务端版本的核对是另一件事：服务端跑的是哪个版本，要按网关回源、容器镜像与版本记录文件三处证据另查，两边的结论不能互相代替。第二，这次只回答了&quot;前端怎么发才不连带换 API&quot;，没有回答&quot;前端和 API 应不应该分端口&quot;：如果未来要把两者彻底分开，那是另一次架构调整，不在这次发布方法的范围内。</p>
+<p>一句话收束：切流的单位是端口后面挂着的全部东西，不是仓库；先把新前端接到活动 API 上验证，再换槽、恢复端口、核对版本，顺序不能反。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "前端切过去了，API 也跟着换了", "en": "The Frontend Moved, and the API Moved With It"}, "body": {"zh": "<p>结论先说：当前端和 API 共用同一个网关端口，切前端就不是只换前端。一次切流会同时换掉用户看到的页面和页面背后调用的接口版本，想只动一半，得先把新前端接到当前活动的 API 上验证通过，再替换目标槽前端并把端口恢复成固定值；发布前后还要核对 API 版本与核心容器身份。发布边界按流量实际经过什么画，不按仓库归谁管画。</p>\n<h2>现象：切的是前端，换的是两个版本</h2>\n<p>Agent 平台的管理后台由独立的前端仓库发布，旧仓库的发布任务面向另一个站点。生产网关把管理后台的页面、静态资源和 API 请求转发到同一个 Web 端口：浏览器打开页面、加载静态文件、调用接口，走的都是这一个入口。</p>\n<p>在这个结构下，直接把前端流量切到另一个后端槽，换掉的不只是页面。同一端口后面挂着前后端两套东西，切流动作本身不区分它们：前端去了新槽，API 也跟着去了新槽。发布人以为自己只换了前端，实际上前后端两个版本一起换了，接口行为可能在无人注意的情况下变了。</p>\n<p>这就是这次记录里最值得记的一点：切流的单位不是仓库，是端口后面挂着的全部东西。前端仓库独立，不等于前端发布独立。</p>\n<h2>仓库分开了，发布却分不开</h2>\n<p>前端仓和后端仓分开，是代码组织的边界，不是发布动作的边界。代码分仓解决的是谁改哪份代码、谁审哪次提交；发布解决的是线上流量去哪、跑的是哪个版本。两个边界不重合时，按代码边界去排发布计划，就会漏掉网关这一层。</p>\n<p>网关是那个把两者重新绑在一起的东西。发布计划里如果只写了&quot;前端发到新槽&quot;，却没写&quot;API 会跟着走&quot;，计划本身就是错的：它描述的动作和实际发生的动作不是同一个。</p>\n<p>判断一次发布牵连多广，不能看改了几个仓库，要看流量经过几个共享点：共享的端口、网关规则、部署锁都是牵连点，任何一个没进发布计划，切流后都会以意外的形式出现。</p>\n<h2>正确的顺序：先连活动 API，再换槽</h2>\n<p>这次记录的发布方法把顺序反过来了：不先换前端，而是先把新前端接到当前活动的 API 上。</p>\n<p>新前端先连活动 API，就是让新页面去调线上正在跑的那套接口，确认页面与接口能正常配合。通过之后，再替换目标槽的前端，并把端口恢复成固定值。顺序反过来——先换槽再验证——一旦新前端与新槽的接口不合，故障发现时前后端已经一起换了，回切要同时处理两个变量。</p>\n<p>锁也是这个方法的一部分。前后端发布共用部署目录的同一把锁，同一时间只能有一方在改部署状态。这把锁防的不是代码冲突，是发布动作互相覆盖：前端正在换槽时后端也在换槽，两个动作都以为自己是唯一的操作者，最后线上状态是谁的都说不清。</p>\n<p>固定端口同样关键。发布过程中端口可能临时变动，结束后必须恢复成固定值，否则下一次发布与回切都会对着一个会变的目标。端口是发布动作的锚点，锚点动了，所有&quot;发到哪里&quot;&quot;切回哪里&quot;的说法都会失真。</p>\n<h2>发布前后，核对什么</h2>\n<p>发布前后各核对一次，核对的对象是 API 的版本与核心容器的身份。</p>\n<p>发布前核对，是确认出发点：当前活动的 API 是哪个版本，核心容器是不是预期的那几个。没有这一步，发布后发现接口行为变了，也说不清是这次发布换的，还是它本来就是这样。</p>\n<p>发布后核对，是确认到达点：API 版本有没有按预期变、核心容器身份有没有被意外替换。切流动作本身不保证&quot;只换了想换的&quot;，只有核对能证明实际换了什么。两次核对的记录合起来，才是一次发布的可追溯证据：从哪个版本出发，到哪个版本结束，中间换了什么、没换什么。</p>\n<p>这和只核对前端页面能不能打开是两回事。页面能打开，只证明页面到了；接口版本对不对、容器身份变没变，页面本身看不出来。</p>\n<h2>验证与边界</h2>\n<p>这次方法的验证在本地完成：2026-11-26 用本地网关与容器编排走通了发布与回切，先连活动 API 再换槽的顺序、共用锁与固定端口恢复都按预期工作。生产接入待验收：本地验证通过的是方法本身，生产网关的真实转发规则与生产容器的实际状态，还要到生产环境再核对一次。</p>\n<p>边界有两处。第一，这次记录只覆盖前端的发布入口，同一天服务端版本的核对是另一件事：服务端跑的是哪个版本，要按网关回源、容器镜像与版本记录文件三处证据另查，两边的结论不能互相代替。第二，这次只回答了&quot;前端怎么发才不连带换 API&quot;，没有回答&quot;前端和 API 应不应该分端口&quot;：如果未来要把两者彻底分开，那是另一次架构调整，不在这次发布方法的范围内。</p>\n<p>一句话收束：切流的单位是端口后面挂着的全部东西，不是仓库；先把新前端接到活动 API 上验证，再换槽、恢复端口、核对版本，顺序不能反。</p>", "en": "<p>The conclusion first: when the frontend and the API share one gateway port, cutting over the frontend is not a frontend-only change. One cutover swaps both the pages users see and the version of the API behind them. To move only half, connect the new frontend to the currently live API first and verify it works, then replace the frontend in the target slot and restore the port to its fixed value; verify the API version and the core container identities before and after the release. A release boundary should be drawn by what traffic actually passes through, not by which repository owns the code.</p>\n<h2>The symptom: the frontend moved, and two versions changed</h2>\n<p>The admin console of the Agent platform is published from its own frontend repository, while the old repository&#x27;s release job points at a different site. The production gateway forwards the console&#x27;s pages, static assets, and API requests to the same web port: opening a page, loading a static file, and calling an interface all go through this one entry point.</p>\n<p>Under this structure, cutting frontend traffic straight to another backend slot changes more than the pages. Two things sit behind the same port, and the cutover itself does not distinguish them: the frontend goes to the new slot, and the API follows it there. The person releasing thinks only the frontend changed, when in fact both versions changed together, and the interface behavior may have shifted without anyone noticing.</p>\n<p>That is the point of this record worth remembering: the unit of a cutover is not the repository, it is everything hanging behind the port. A separate frontend repository does not mean a separate frontend release.</p>\n<h2>The repositories split, but the release did not</h2>\n<p>Separate frontend and backend repositories are a boundary for code organization, not for the release action. Splitting repositories settles who edits which code and who reviews which commit; a release settles where live traffic goes and which version runs there. When the two boundaries do not line up, planning a release by the code boundary misses the gateway layer entirely.</p>\n<p>The gateway is what ties the two back together. If a release plan only says &quot;ship the frontend to the new slot&quot; and never says &quot;the API will follow&quot;, the plan itself is wrong: the action it describes is not the action that actually happens.</p>\n<p>To judge how far a release reaches, do not count the repositories it touches; count the shared points traffic passes through: a shared port, shared gateway rules, a shared deployment lock are all points of entanglement. Any one left out of the release plan will surface after the cutover as a surprise.</p>\n<h2>The right order: connect to the live API first, then swap the slot</h2>\n<p>The release method in this record reverses the order: instead of swapping the frontend first, connect the new frontend to the currently live API first.</p>\n<p>Connecting the new frontend to the live API means letting the new pages call the interface version that is running in production, confirming that pages and interface work together. Only after that passes, replace the frontend in the target slot and restore the port to its fixed value. Reverse the order — swap the slot first, verify later — and by the time a mismatch between the new frontend and the new slot&#x27;s interface is found, both sides have already changed, so a rollback has to deal with two variables at once.</p>\n<p>The lock is part of the same method. Frontend and backend releases share one lock in the deployment directory, so only one side can change the deployment state at a time. The lock does not guard against code conflicts; it guards against release actions overwriting each other: while the frontend is swapping slots, the backend must not swap slots too, or both actions will believe they are the only operator, and nobody will be able to say what the live state belongs to.</p>\n<p>The fixed port matters just as much. The port may shift temporarily during a release, and it must be restored to its fixed value afterwards, or the next release and rollback will aim at a moving target. The port is the anchor of the release action; once the anchor moves, every statement about &quot;ship it where&quot; and &quot;cut it back where&quot; loses its meaning.</p>\n<h2>Before and after the release, verify what</h2>\n<p>Verify twice, once before and once after, and verify the API version and the core container identities.</p>\n<p>Verifying before confirms the starting point: which version the currently live API is, and whether the core containers are the expected ones. Without this step, if interface behavior changes after the release, there is no way to tell whether this release changed it or it was always like that.</p>\n<p>Verifying after confirms the destination: whether the API version changed as expected, and whether any core container identity was swapped by accident. The cutover action itself does not guarantee &quot;only what was intended changed&quot;; only verification can prove what actually changed. The two verification records together are the traceable evidence of a release: which version it started from, which version it ended at, and what changed and what did not in between.</p>\n<p>That is a different thing from checking whether the frontend pages load. A page loading only proves the page arrived; whether the interface version is right and whether the container identities changed cannot be seen from the page itself.</p>\n<h2>Verification and boundaries</h2>\n<p>The method was verified locally: on 2026-11-26, a local gateway and container orchestration ran through the release and the rollback, and the order of connecting to the live API before swapping the slot, the shared lock, and the fixed-port restore all behaved as expected. Production onboarding is still pending acceptance: local verification passed the method itself, while the production gateway&#x27;s real forwarding rules and the production containers&#x27; actual state still need to be checked again in production.</p>\n<p>There are two boundaries. First, this record covers only the frontend&#x27;s release entry; checking which version the server side runs is a separate matter: the server version has to be checked against three pieces of evidence — the gateway backends, the container image, and the release record file — and the conclusions from the two sides cannot stand in for each other. Second, this only answers &quot;how to release the frontend without dragging the API along&quot;; it does not answer &quot;whether the frontend and the API should use separate ports&quot;: splitting them apart for good would be a different architecture change, outside the scope of this release method.</p>\n<p>One line to close: the unit of a cutover is everything hanging behind the port, not the repository; connect the new frontend to the live API and verify it first, then swap the slot, restore the port, and verify the versions — the order cannot be reversed.</p>"}, "prev": {"url": "/writing/86-slot-right-version-stale", "t": {"zh": "槽位对了，版本却滞后了", "en": "The Slot Was Right. The Version Was Stale."}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"AI 基础设施", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"AI Infrastructure", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

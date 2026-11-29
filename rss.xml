@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>前端切过去了，API 也跟着换了</title>
+    <link>https://www.rotor1996.top/writing/87-frontend-cutover-moves-api</link>
+    <guid>https://www.rotor1996.top/writing/87-frontend-cutover-moves-api</guid>
+    <pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate>
+    <description>网关把页面、静态资源和 API 转发到同一个端口，前端切流会连带改变 API 版本；先把新前端接到活动 API 上再换槽，发布前后核对 API 版本与容器身份。</description>
+  </item>
+  <item>
     <title>槽位对了，版本却滞后了</title>
     <link>https://www.rotor1996.top/writing/86-slot-right-version-stale</link>
     <guid>https://www.rotor1996.top/writing/86-slot-right-version-stale</guid>
