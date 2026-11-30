@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>进程还在跑，不等于还在干活</title>
+    <link>https://www.rotor1996.top/writing/88-process-alive-not-working</link>
+    <guid>https://www.rotor1996.top/writing/88-process-alive-not-working</guid>
+    <pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+    <description>两次构建卡在同一步、症状完全相同，根因却一个在校验文件直连、一个在子进程继承了代理；卡住先采样 CPU、文件增长与连接字节，再决定是等还是杀。</description>
+  </item>
+  <item>
     <title>前端切过去了，API 也跟着换了</title>
     <link>https://www.rotor1996.top/writing/87-frontend-cutover-moves-api</link>
     <guid>https://www.rotor1996.top/writing/87-frontend-cutover-moves-api</guid>
