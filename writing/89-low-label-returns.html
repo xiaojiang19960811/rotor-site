@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>修好了一个月，同一个标签又回来了 — rotor</title>
+<meta name="description" content="同一个构建故障一个月内复发，修复两次都成功，但给仓库根设标签的人至今没找到；没找到设置者，修复只是借来的时间。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/89-low-label-returns">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "修好了一个月，同一个标签又回来了", "description": "同一个构建故障一个月内复发，修复两次都成功，但给仓库根设标签的人至今没找到；没找到设置者，修复只是借来的时间。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-02", "mainEntityOfPage": "https://www.rotor1996.top/writing/89-low-label-returns"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>修好了一个月，同一个标签又回来了</h1><p>结论先说：同一个发布构建故障，一个月内复发了两次，修复两次都成功。但给仓库根设标签的人至今没找到。修复成功不等于问题解决：没找到设置者，修复只是借来的时间，标签随时可能第三次回来。</p>
+<h2>两次故障，同一张标签</h2>
+<p>第一次在 10 月 30 日：多模型网关的发布构建在前端构建阶段两次稳定失败，报错是 esbuild 写临时文件时访问被拒绝。逐层核验后发现，仓库根带了一个显式的 Low 完整性标签，所有文件都继承了它，构建进程因此以低完整性运行，写删临时文件被系统拒绝。把标签覆盖为 Medium 之后，构建一次通过：1089 个模块，33 秒。<a href="/writing/75-low-label-blocked-build">第 75 篇《构建报权限被拒，标签却在仓库根》</a>写过这次排查。</p>
+<p>修复时留下了一个开放问题：标签是谁设的，没查出来。页面里记了一条防复发检查：如果再复发，对比自定义访问条目定位引入者。</p>
+<p>第二次在 11 月 30 日：新版本发布构建，同一症状再现。仓库根再次带显式 Low 标签，前端目录、构建临时目录与 esbuild 副本全部继承了 Low。临时目录里还留有 11 月 28 日起的 esbuild 残留文件，说明标签是在 11 月 23 日那次成功构建之后被重新设置的。同样的处置：先备份访问控制列表，再把标签覆盖为 Medium，子对象继承的标签随之清除；第二次构建 41.93 秒通过。</p>
+<p>复发还带来一条新线索：仓库根的描述里多了一条此前没有的自定义访问条目。设置者仍然未知，不推断来源。</p>
+<h2>修复成功，不等于问题解决</h2>
+<p>两次修复都成功了，构建都通过了，版本也都发布了。从&quot;构建能不能过&quot;看，问题解决了两次；从&quot;标签还会不会回来&quot;看，问题一次都没解决过。</p>
+<p>区别在于修复的范围。第一次修复去掉的是标签本身：仓库根的 Low 标签没了，继承它的文件也恢复了。但让标签出现的那个动作——不知道是谁、在什么时候、用什么方式把标签设上去的——原样留在原地。只要这个动作还能再发生，标签随时会回来。第二次复发证明了这一点：11 月 23 日构建还成功，11 月 28 日临时目录已经留下残留，标签就是在这几天里被重新设上的。</p>
+<p>所以&quot;修好&quot;要分两层说：第一层是症状消失，构建通过；第二层是再犯的口子堵上，设置者找到。只做到第一层，状态应该写&quot;已修复，未闭环&quot;，而不是&quot;已解决&quot;。把未闭环写成已解决，代价是下一次复发还要从头排查——而这次复发其实已经省了这笔钱：因为第一次留下了检查清单，第二次诊断没有走弯路。</p>
+<h2>复发不是简单的重复</h2>
+<p>第二次故障看起来和第一次一模一样，但它带回了三条第一次没有的信息。</p>
+<p>第一，时间窗口。11 月 23 日构建成功，11 月 28 日临时目录开始留残留，标签就是在这五天里被重新设置的。没有这个窗口，排查范围是&quot;过去一个月里的所有操作&quot;；有了它，范围缩到五天。</p>
+<p>第二，处置速度。同样的处置，第二次构建 41.93 秒通过。报错一出现，先查的就是仓库根标签，而不是先怀疑临时目录或构建缓存。第一次排查的结论，第二次直接变成了第一步。</p>
+<p>第三，一条新线索。仓库根描述里多出的自定义访问条目，是第一次没有的。它还没指向设置者，但它是一条可以继续追的线：下一次再复发，对比的就是这条记录有没有变化。</p>
+<p>复发本身也是证据：它证明第一次修复的范围只覆盖了&quot;去掉标签&quot;，没覆盖&quot;阻止再被设置&quot;。如果第一次修复后加一道构建前检查，第二次故障根本不会走到&quot;构建失败&quot;这一步。</p>
+<h2>给&quot;修好&quot;定标准</h2>
+<ol><li>修复分两层，缺一层不算闭环：去掉现状是第一层，堵住再犯的口子是第二层。设置者没找到，状态就写&quot;已修复，未闭环&quot;，留给下一次复发时继续追。</li><li>开放问题要写下来，带上定位线索：第一次留下的&quot;复发时对比自定义访问条目&quot;，是第二次能立刻拿到新线索的原因。这不是运气，是上一轮留下的检查清单在起作用。</li><li>复发时先定时间窗，再动手修：用残留文件、成功构建记录这些现成的时间戳，把&quot;标签什么时候被重新设上&quot;缩到几天之内。窗口越窄，排查范围越小。</li><li>动手修之前先备份现场：这次修之前先把访问控制列表备份，再覆盖标签。复发时的现场是最有价值的证据，修掉了就没了。</li><li>同样的修复做第二次，要加一道守门检查：构建前先查仓库根的完整性标签，有标签就先处理，不让它走到构建失败。便宜的检查，比贵的复发划算。</li></ol>
+<p>一句话收束：修复成功只是症状消失，没找到设置者之前，问题还开着；复发不是失败的重复，是第一次修复没做完的那一半。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "修好了一个月，同一个标签又回来了", "en": "Fixed a Month Ago. The Same Label Came Back."}, "body": {"zh": "<p>结论先说：同一个发布构建故障，一个月内复发了两次，修复两次都成功。但给仓库根设标签的人至今没找到。修复成功不等于问题解决：没找到设置者，修复只是借来的时间，标签随时可能第三次回来。</p>\n<h2>两次故障，同一张标签</h2>\n<p>第一次在 10 月 30 日：多模型网关的发布构建在前端构建阶段两次稳定失败，报错是 esbuild 写临时文件时访问被拒绝。逐层核验后发现，仓库根带了一个显式的 Low 完整性标签，所有文件都继承了它，构建进程因此以低完整性运行，写删临时文件被系统拒绝。把标签覆盖为 Medium 之后，构建一次通过：1089 个模块，33 秒。<a href=\"/writing/75-low-label-blocked-build\">第 75 篇《构建报权限被拒，标签却在仓库根》</a>写过这次排查。</p>\n<p>修复时留下了一个开放问题：标签是谁设的，没查出来。页面里记了一条防复发检查：如果再复发，对比自定义访问条目定位引入者。</p>\n<p>第二次在 11 月 30 日：新版本发布构建，同一症状再现。仓库根再次带显式 Low 标签，前端目录、构建临时目录与 esbuild 副本全部继承了 Low。临时目录里还留有 11 月 28 日起的 esbuild 残留文件，说明标签是在 11 月 23 日那次成功构建之后被重新设置的。同样的处置：先备份访问控制列表，再把标签覆盖为 Medium，子对象继承的标签随之清除；第二次构建 41.93 秒通过。</p>\n<p>复发还带来一条新线索：仓库根的描述里多了一条此前没有的自定义访问条目。设置者仍然未知，不推断来源。</p>\n<h2>修复成功，不等于问题解决</h2>\n<p>两次修复都成功了，构建都通过了，版本也都发布了。从&quot;构建能不能过&quot;看，问题解决了两次；从&quot;标签还会不会回来&quot;看，问题一次都没解决过。</p>\n<p>区别在于修复的范围。第一次修复去掉的是标签本身：仓库根的 Low 标签没了，继承它的文件也恢复了。但让标签出现的那个动作——不知道是谁、在什么时候、用什么方式把标签设上去的——原样留在原地。只要这个动作还能再发生，标签随时会回来。第二次复发证明了这一点：11 月 23 日构建还成功，11 月 28 日临时目录已经留下残留，标签就是在这几天里被重新设上的。</p>\n<p>所以&quot;修好&quot;要分两层说：第一层是症状消失，构建通过；第二层是再犯的口子堵上，设置者找到。只做到第一层，状态应该写&quot;已修复，未闭环&quot;，而不是&quot;已解决&quot;。把未闭环写成已解决，代价是下一次复发还要从头排查——而这次复发其实已经省了这笔钱：因为第一次留下了检查清单，第二次诊断没有走弯路。</p>\n<h2>复发不是简单的重复</h2>\n<p>第二次故障看起来和第一次一模一样，但它带回了三条第一次没有的信息。</p>\n<p>第一，时间窗口。11 月 23 日构建成功，11 月 28 日临时目录开始留残留，标签就是在这五天里被重新设置的。没有这个窗口，排查范围是&quot;过去一个月里的所有操作&quot;；有了它，范围缩到五天。</p>\n<p>第二，处置速度。同样的处置，第二次构建 41.93 秒通过。报错一出现，先查的就是仓库根标签，而不是先怀疑临时目录或构建缓存。第一次排查的结论，第二次直接变成了第一步。</p>\n<p>第三，一条新线索。仓库根描述里多出的自定义访问条目，是第一次没有的。它还没指向设置者，但它是一条可以继续追的线：下一次再复发，对比的就是这条记录有没有变化。</p>\n<p>复发本身也是证据：它证明第一次修复的范围只覆盖了&quot;去掉标签&quot;，没覆盖&quot;阻止再被设置&quot;。如果第一次修复后加一道构建前检查，第二次故障根本不会走到&quot;构建失败&quot;这一步。</p>\n<h2>给&quot;修好&quot;定标准</h2>\n<ol><li>修复分两层，缺一层不算闭环：去掉现状是第一层，堵住再犯的口子是第二层。设置者没找到，状态就写&quot;已修复，未闭环&quot;，留给下一次复发时继续追。</li><li>开放问题要写下来，带上定位线索：第一次留下的&quot;复发时对比自定义访问条目&quot;，是第二次能立刻拿到新线索的原因。这不是运气，是上一轮留下的检查清单在起作用。</li><li>复发时先定时间窗，再动手修：用残留文件、成功构建记录这些现成的时间戳，把&quot;标签什么时候被重新设上&quot;缩到几天之内。窗口越窄，排查范围越小。</li><li>动手修之前先备份现场：这次修之前先把访问控制列表备份，再覆盖标签。复发时的现场是最有价值的证据，修掉了就没了。</li><li>同样的修复做第二次，要加一道守门检查：构建前先查仓库根的完整性标签，有标签就先处理，不让它走到构建失败。便宜的检查，比贵的复发划算。</li></ol>\n<p>一句话收束：修复成功只是症状消失，没找到设置者之前，问题还开着；复发不是失败的重复，是第一次修复没做完的那一半。</p>", "en": "<p>The conclusion first: the same release-build failure recurred twice within a month, and the fix worked both times. But whoever set the label on the repository root was never found. A successful fix is not a solved problem: without the setter, a fix is only borrowed time, and the label can come back a third time.</p>\n<h2>Two failures, the same label</h2>\n<p>The first was on October 30: the multi-model gateway&#x27;s release build failed twice in a row at the frontend build stage, with esbuild reporting &quot;access denied&quot; while writing temp files. Layer-by-layer checks found the repository root carrying an explicit Low integrity label, which every file inherited, so the build process ran at low integrity and the system refused its writes and deletes of temp files. Raising the label to Medium fixed it in one pass: 1,089 modules in 33 seconds. <a href=\"/writing/75-low-label-blocked-build\">Article 75, &quot;Build Denied on Permissions, but the Label Sat on the Repo Root&quot;</a>, covered that investigation.</p>\n<p>The fix left one open question: who set the label was never found out. The page recorded a recurrence check: if it comes back, compare the custom access entries to locate the introducer.</p>\n<p>The second was on November 30: the new release build showed the same symptom. The repo root again carried an explicit Low label, and the frontend directory, the build temp directory, and the esbuild copy all inherited Low. The temp directory still held esbuild leftovers dating from November 28, which means the label was set again after the successful build on November 23. The same treatment: back up the access control list first, then overwrite the label to Medium, and the inherited labels on child objects cleared along with it; the second build passed in 41.93 seconds.</p>\n<p>The recurrence also brought one new lead: the repo root&#x27;s description had gained a custom access entry that was not there before. The setter is still unknown, and no guess is offered.</p>\n<h2>A successful fix is not a solved problem</h2>\n<p>Both fixes worked, both builds passed, both releases shipped. Judged by &quot;can the build pass&quot;, the problem was solved twice; judged by &quot;will the label come back&quot;, it was never solved once.</p>\n<p>The difference is the scope of the fix. The first fix removed the label itself: the Low label on the repo root was gone, and the files that inherited it recovered. But the action that put the label there — unknown who, unknown when, unknown by what means — stayed exactly where it was. As long as that action can happen again, the label can return at any time. The recurrence proved it: the build still succeeded on November 23, leftovers were already in the temp directory by November 28, and the label was set again somewhere in those days.</p>\n<p>So &quot;fixed&quot; has to be said in two layers: the first is the symptom gone and the build passing; the second is the re-offense blocked and the setter found. With only the first layer done, the status should read &quot;fixed, not closed&quot;, not &quot;solved&quot;. Writing an unclosed item as solved costs a from-scratch investigation at the next recurrence — and this recurrence already saved that cost, because the checklist left behind the first time meant the second diagnosis took no wrong turns.</p>\n<h2>A recurrence is not a simple repeat</h2>\n<p>The second failure looked identical to the first, but it brought back three pieces of information the first one did not have.</p>\n<p>First, a time window. The build succeeded on November 23 and leftovers began appearing on November 28, so the label was set again within those five days. Without that window, the search space is &quot;everything done in the past month&quot;; with it, the range narrows to five days.</p>\n<p>Second, speed of treatment. The same treatment, and the second build passed in 41.93 seconds. The moment the error appeared, the first check was the repo-root label, not the temp directory or the build cache. The conclusion of the first investigation became the first step of the second.</p>\n<p>Third, a new lead. The custom access entry that appeared in the repo root&#x27;s description was not there the first time. It does not point at the setter yet, but it is a thread to keep pulling: the next time it recurs, the comparison starts with whether this record changed.</p>\n<p>The recurrence is itself evidence: it proves the first fix covered only &quot;remove the label&quot;, not &quot;stop it being set again&quot;. If a pre-build check had been added after the first fix, the second failure would never have reached the &quot;build failed&quot; step.</p>\n<h2>A standard for calling something fixed</h2>\n<ol><li><strong>A fix has two layers, and one layer is not closure</strong>: removing the current state is the first layer; blocking the re-offense is the second. While the setter is unfound, the status reads &quot;fixed, not closed&quot;, left for the next recurrence to keep pursuing.</li><li><strong>Write open questions down, with a locating clue attached</strong>: the &quot;compare the custom access entries if it recurs&quot; note left behind the first time is why the second time produced a new lead at once. That is not luck; it is the previous round&#x27;s checklist doing its job.</li><li><strong>On recurrence, fix the time window before touching anything</strong>: use the timestamps already at hand — leftover files, successful build records — to narrow &quot;when the label was set again&quot; to a few days. The narrower the window, the smaller the search space.</li><li><strong>Back up the scene before repairing it</strong>: this time the access control list was saved before the label was overwritten. The scene at recurrence is the most valuable evidence there is; once repaired, it is gone.</li><li><strong>When the same fix is applied a second time, add a gate check</strong>: check the repo root&#x27;s integrity label before building, and handle a label before it can fail the build. A cheap check beats an expensive recurrence.</li></ol>\n<p>One line to close: a successful fix only means the symptom is gone; until the setter is found, the problem is still open — a recurrence is not a failed repeat, it is the half of the first fix that was never finished.</p>"}, "prev": {"url": "/writing/80-rbac-mapping-drift-403", "t": {"zh": "菜单权限给了，接口还是 403", "en": "The Menu Granted Access. The API Still Said 403."}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

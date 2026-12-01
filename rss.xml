@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>修好了一个月，同一个标签又回来了</title>
+    <link>https://www.rotor1996.top/writing/89-low-label-returns</link>
+    <guid>https://www.rotor1996.top/writing/89-low-label-returns</guid>
+    <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+    <description>同一个构建故障一个月内复发，修复两次都成功，但给仓库根设标签的人至今没找到；没找到设置者，修复只是借来的时间。</description>
+  </item>
+  <item>
     <title>进程还在跑，不等于还在干活</title>
     <link>https://www.rotor1996.top/writing/88-process-alive-not-working</link>
     <guid>https://www.rotor1996.top/writing/88-process-alive-not-working</guid>
