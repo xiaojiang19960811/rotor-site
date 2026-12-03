@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>已是最新版，更新提示却消不掉 — rotor</title>
+<meta name="description" content="清单里的版本号与客户端上报的版本号是两种口径，按语义化版本规则一比，已装最新版也永远判为“有新版”；比较之前，先统一口径。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/91-version-dialect-false-update">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "已是最新版，更新提示却消不掉", "description": "清单里的版本号与客户端上报的版本号是两种口径，按语义化版本规则一比，已装最新版也永远判为“有新版”；比较之前，先统一口径。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-04", "mainEntityOfPage": "https://www.rotor1996.top/writing/91-version-dialect-false-update"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">AI 基础设施</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>已是最新版，更新提示却消不掉</h1><p>结论先说：用户明明装的是最新发布包，设置里却一直显示&quot;有新版&quot;，不是更新源坏了，也不是用户没升上去，而是比较的两端用了两种版本号：清单里写的是构建版本，客户端报的是产品版本。按语义化版本的预发布规则一比，前者恒大于后者，&quot;有新版&quot;于是永远为真。修法只有一句：比较之前，先统一口径。</p>
+<h2>现象：两个症状一起报上来</h2>
+<p>同一天报上来两个问题：</p>
+<ol><li>用户已经装到最新发布包，设置里仍显示&quot;新版…&quot;，窗口右上方也照旧弹出提醒卡片，点&quot;检查更新&quot;还是&quot;发现新版本&quot;。</li><li>macOS 用户点&quot;下载新版&quot;没有任何反应：不打开浏览器、不下载、也没有报错。</li></ol>
+<p>两个症状叠加，用户只能认定更新功能彻底坏了：提示了也没法升级，升了也消不掉提示。影响范围是全部外部客户端。</p>
+<h2>根因：清单与客户端说的不是同一种版本号</h2>
+<p>更新检查的逻辑本身没错，错的是比较的两端各说各话。</p>
+<p>发布清单里的版本号是构建版本，例如 <code>0.2.1-alpha.4.20261019.6</code>：产品版本后面又缀了一段构建日期与序号。而客户端插件读到的版本号是产品版本 <code>0.2.1-alpha.4</code>，打包时由构建脚本内联进环境变量。本机已安装包的运行时配置也印证了这一点：它记录的版本同样是产品版本。</p>
+<p>按语义化版本的预发布规则，<code>0.2.1-alpha.4.20261019.6</code> 比 <code>0.2.1-alpha.4</code> 多一段预发布标识，恒判为更新。实测仓库自身的版本比较函数，拿这两个值一比返回&quot;前者更新&quot;。于是更新判定里的&quot;有新版&quot;永远为真：没有人能升到清单里那个版本，因为清单用的名字本来就没人报得出来。</p>
+<p>这是一类容易漏掉的故障：两端各自都对。清单写构建版本是对的，产品版本上报也是对的，比较函数按规则判也是对的。错的是没人规定比较之前先把口径统一。</p>
+<h2>第二个症状：macOS 点下载没反应</h2>
+<p>&quot;下载新版&quot;在客户端里走的是 <code>window.open</code>。桌面主窗口会拦截新窗口，并把网页地址交给系统浏览器打开：Windows 上这条路径正常，macOS 上却没有任何效果。</p>
+<p>这里要说清楚边界：macOS 这条结论当时只做了代码推断，没有在真机上复现。两个症状可以分开看：版本误报已经定位并修好，下载无反应仍待一次真机点击确认。如果 mac 上仍然没反应，下一步应该加一条壳侧的进程间调用，直接让壳打开浏览器，而不是继续依赖 <code>window.open</code>。</p>
+<h2>修复：统一口径，再换一条下载路径</h2>
+<ol><li>新增一个&quot;已安装版本&quot;取值：优先取构建版本，只在缺失或非法时回退到产品版本；更新判定改用它比较，并用它回报当前版本。</li><li>桌面端启动宿主时补传构建版本，让被比较的值与清单同口径；产品版本本身不动，避免牵动账号元数据上报。</li><li>&quot;下载新版&quot;改走桌面端可识别的路径：桌面里用一次同源导航触发主窗口的导航拦截，再交给系统浏览器打开；纯浏览器里仍开新标签。如果壳将来暴露直接打开外部链接的能力，则优先调用它。</li></ol>
+<p>三处改动都不动产品版本的定义，只解决一个问题：拿来比较的两个值，必须是同一种版本号。</p>
+<h2>验证与边界</h2>
+<p>更新模块的单元测试 12 项通过，包含三项新增用例：按已安装的构建版本比较、已装发布包本身时报无更新、桌面端把安装包地址交给系统浏览器而非 <code>window.open</code>。类型检查与代码检查也都通过。</p>
+<p>但有三条边界要写清楚：</p>
+<ol><li>修复当时还没发布：公开包仍是旧版本，已装旧包的用户要等新包才有新行为。</li><li>macOS 下载链路没有真机证据：只做了 Windows 一侧的单测与类型检查，需在真机上点一次确认浏览器确实打开。</li><li>另有一组桌面启动测试在本机失败，但去掉本次改动后同样失败，是既存环境问题，不能作为本次回归证据。</li></ol>
+<h2>防复发：三条</h2>
+<ol><li>清单版本与客户端上报版本必须同口径；发布前用&quot;已安装的构建版本&quot;跑一次更新判定，断言&quot;无更新&quot;。</li><li>本地更新测试要自带&quot;不覆盖 macOS&quot;的声明：跨平台交互，尤其外部链接，不能只按 Windows 的结论收口。</li><li>更新提示的两个入口（设置行、提醒卡片）共用同一个打开函数，不要各自写 <code>window.open</code>。</li></ol>
+<p>一句话收束：版本号比较之前，先确认两边说的是同一种版本；否则比较函数再正确，也只能给出一个永远为真的错误答案。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "已是最新版，更新提示却消不掉", "en": "Already on the Latest Version, Yet the Update Prompt Won't Go Away"}, "body": {"zh": "<p>结论先说：用户明明装的是最新发布包，设置里却一直显示&quot;有新版&quot;，不是更新源坏了，也不是用户没升上去，而是比较的两端用了两种版本号：清单里写的是构建版本，客户端报的是产品版本。按语义化版本的预发布规则一比，前者恒大于后者，&quot;有新版&quot;于是永远为真。修法只有一句：比较之前，先统一口径。</p>\n<h2>现象：两个症状一起报上来</h2>\n<p>同一天报上来两个问题：</p>\n<ol><li>用户已经装到最新发布包，设置里仍显示&quot;新版…&quot;，窗口右上方也照旧弹出提醒卡片，点&quot;检查更新&quot;还是&quot;发现新版本&quot;。</li><li>macOS 用户点&quot;下载新版&quot;没有任何反应：不打开浏览器、不下载、也没有报错。</li></ol>\n<p>两个症状叠加，用户只能认定更新功能彻底坏了：提示了也没法升级，升了也消不掉提示。影响范围是全部外部客户端。</p>\n<h2>根因：清单与客户端说的不是同一种版本号</h2>\n<p>更新检查的逻辑本身没错，错的是比较的两端各说各话。</p>\n<p>发布清单里的版本号是构建版本，例如 <code>0.2.1-alpha.4.20261019.6</code>：产品版本后面又缀了一段构建日期与序号。而客户端插件读到的版本号是产品版本 <code>0.2.1-alpha.4</code>，打包时由构建脚本内联进环境变量。本机已安装包的运行时配置也印证了这一点：它记录的版本同样是产品版本。</p>\n<p>按语义化版本的预发布规则，<code>0.2.1-alpha.4.20261019.6</code> 比 <code>0.2.1-alpha.4</code> 多一段预发布标识，恒判为更新。实测仓库自身的版本比较函数，拿这两个值一比返回&quot;前者更新&quot;。于是更新判定里的&quot;有新版&quot;永远为真：没有人能升到清单里那个版本，因为清单用的名字本来就没人报得出来。</p>\n<p>这是一类容易漏掉的故障：两端各自都对。清单写构建版本是对的，产品版本上报也是对的，比较函数按规则判也是对的。错的是没人规定比较之前先把口径统一。</p>\n<h2>第二个症状：macOS 点下载没反应</h2>\n<p>&quot;下载新版&quot;在客户端里走的是 <code>window.open</code>。桌面主窗口会拦截新窗口，并把网页地址交给系统浏览器打开：Windows 上这条路径正常，macOS 上却没有任何效果。</p>\n<p>这里要说清楚边界：macOS 这条结论当时只做了代码推断，没有在真机上复现。两个症状可以分开看：版本误报已经定位并修好，下载无反应仍待一次真机点击确认。如果 mac 上仍然没反应，下一步应该加一条壳侧的进程间调用，直接让壳打开浏览器，而不是继续依赖 <code>window.open</code>。</p>\n<h2>修复：统一口径，再换一条下载路径</h2>\n<ol><li>新增一个&quot;已安装版本&quot;取值：优先取构建版本，只在缺失或非法时回退到产品版本；更新判定改用它比较，并用它回报当前版本。</li><li>桌面端启动宿主时补传构建版本，让被比较的值与清单同口径；产品版本本身不动，避免牵动账号元数据上报。</li><li>&quot;下载新版&quot;改走桌面端可识别的路径：桌面里用一次同源导航触发主窗口的导航拦截，再交给系统浏览器打开；纯浏览器里仍开新标签。如果壳将来暴露直接打开外部链接的能力，则优先调用它。</li></ol>\n<p>三处改动都不动产品版本的定义，只解决一个问题：拿来比较的两个值，必须是同一种版本号。</p>\n<h2>验证与边界</h2>\n<p>更新模块的单元测试 12 项通过，包含三项新增用例：按已安装的构建版本比较、已装发布包本身时报无更新、桌面端把安装包地址交给系统浏览器而非 <code>window.open</code>。类型检查与代码检查也都通过。</p>\n<p>但有三条边界要写清楚：</p>\n<ol><li>修复当时还没发布：公开包仍是旧版本，已装旧包的用户要等新包才有新行为。</li><li>macOS 下载链路没有真机证据：只做了 Windows 一侧的单测与类型检查，需在真机上点一次确认浏览器确实打开。</li><li>另有一组桌面启动测试在本机失败，但去掉本次改动后同样失败，是既存环境问题，不能作为本次回归证据。</li></ol>\n<h2>防复发：三条</h2>\n<ol><li>清单版本与客户端上报版本必须同口径；发布前用&quot;已安装的构建版本&quot;跑一次更新判定，断言&quot;无更新&quot;。</li><li>本地更新测试要自带&quot;不覆盖 macOS&quot;的声明：跨平台交互，尤其外部链接，不能只按 Windows 的结论收口。</li><li>更新提示的两个入口（设置行、提醒卡片）共用同一个打开函数，不要各自写 <code>window.open</code>。</li></ol>\n<p>一句话收束：版本号比较之前，先确认两边说的是同一种版本；否则比较函数再正确，也只能给出一个永远为真的错误答案。</p>", "en": "<p>Conclusion first: the user was already on the latest published package, yet Settings kept showing &quot;a new version is available&quot;. The update feed was fine, and the user had not failed to upgrade. The two sides of the comparison were speaking two different version dialects: the manifest carries the build version, while the client reports the product version. Under SemVer prerelease rules, the former is always greater than the latter, so &quot;an update is available&quot; was always true. The fix is one sentence: unify the dialect before comparing.</p>\n<h2>The symptoms: two problems reported on the same day</h2>\n<p>Two problems arrived together:</p>\n<ol><li>The user was already on the latest published package, yet Settings still showed &quot;new version…&quot;, the reminder card still popped up at the top-right of the window, and &quot;Check for updates&quot; still reported a new version.</li><li>On macOS, clicking &quot;Download new version&quot; did nothing at all: no browser opened, nothing downloaded, no error either.</li></ol>\n<p>Stacked together, the two symptoms left the user with only one conclusion: the update feature was completely broken. The prompt offered an upgrade that could not be completed, and completing the upgrade would not clear the prompt. Every external client was affected.</p>\n<h2>Root cause: the manifest and the client were not speaking the same version</h2>\n<p>The update-check logic itself was correct. The fault was that the two values being compared each spoke their own dialect.</p>\n<p>The version in the release manifest is the build version, for example <code>0.2.1-alpha.4.20261019.6</code>: the product version with a build date and serial number appended. The version the client plugin reads is the product version <code>0.2.1-alpha.4</code>, inlined into an environment variable by the build script at packaging time. The installed package&#x27;s own runtime configuration confirmed this: the version it records is also the product version.</p>\n<p>Under SemVer prerelease rules, <code>0.2.1-alpha.4.20261019.6</code> carries one more prerelease segment than <code>0.2.1-alpha.4</code>, so it is always judged newer. Running the repository&#x27;s own version-comparison function on the two values returned &quot;the former is newer&quot;. So the update check&#x27;s &quot;available&quot; flag was permanently true: nobody could ever upgrade to the version in the manifest, because no one ever reported a version under that name.</p>\n<p>This is a fault that is easy to miss: each side was right on its own. The manifest carrying the build version was right, the product version being reported was right, and the comparison function judging by the rules was right. What was missing was a rule that the dialect must be unified before comparing.</p>\n<h2>The second symptom: nothing happened when macOS users clicked download</h2>\n<p>&quot;Download new version&quot; in the client goes through <code>window.open</code>. The desktop main window intercepts new windows and hands web addresses to the system browser: that path works on Windows, but on macOS it had no effect at all.</p>\n<p>One boundary needs to be stated plainly: the macOS conclusion was drawn from reading the code only; it was never reproduced on real hardware. The two symptoms can be judged separately: the false version report was located and fixed, while the silent download still awaits one real click to confirm. If macOS still shows no response, the next step should be a shell-side IPC call that opens the browser directly, rather than continuing to rely on <code>window.open</code>.</p>\n<h2>The fix: unify the dialect, then take a different download path</h2>\n<ol><li>A new &quot;installed version&quot; lookup was added: prefer the build version, and fall back to the product version only when it is missing or invalid; the update check now compares with it and reports the current version from it.</li><li>The desktop now passes the build version along when it starts the host, so the value being compared shares the manifest&#x27;s dialect; the product version itself is untouched, so account metadata reporting is unaffected.</li><li>&quot;Download new version&quot; now takes a path the desktop recognizes: inside the desktop, a same-origin navigation triggers the main window&#x27;s navigation interception, which hands the address to the system browser; in a plain browser it still opens a new tab. If the shell later exposes a direct way to open external links, that takes priority.</li></ol>\n<p>None of the three changes redefine the product version. They solve one problem only: the two values being compared must be the same kind of version.</p>\n<h2>Verification and boundaries</h2>\n<p>The update module&#x27;s unit tests passed, 12 in total, including three new cases: comparing against the installed build version, reporting no update for the published build itself, and the desktop handing the installer address to the system shell instead of <code>window.open</code>. Type checking and linting passed as well.</p>\n<p>But three boundaries must be written down:</p>\n<ol><li>The fix had not shipped yet: the public package was still the old build, so users on the old package would only see the new behavior after a new package.</li><li>The macOS download path had no real-hardware evidence: only Windows-side unit tests and type checks were done, and a real machine still needs one click to confirm the browser actually opens.</li><li>A separate group of desktop startup tests failed on the local machine, but failed identically with the change reverted: a pre-existing environment problem, not regression evidence for this fix.</li></ol>\n<h2>Preventing recurrence: three rules</h2>\n<ol><li>The manifest version and the version the client reports must share one dialect; before release, run the update check once with the installed build version and assert &quot;no update&quot;.</li><li>Local updater tests must carry an explicit &quot;does not cover macOS&quot; statement: cross-platform interactions, especially external links, cannot be closed on Windows conclusions alone.</li><li>The two update entry points (the Settings row and the reminder card) share one open function; neither writes its own <code>window.open</code>.</li></ol>\n<p>One sentence to close: before comparing version numbers, confirm both sides are speaking the same version; otherwise, however correct the comparison function is, it can only produce an always-true wrong answer.</p>"}, "prev": {"url": "/writing/90-catalog-is-not-capability", "t": {"zh": "目录说它会，不等于它真会", "en": "The Catalog Says It Can. That Proves Nothing."}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"AI 基础设施", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"AI Infrastructure", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

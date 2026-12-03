@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>已是最新版，更新提示却消不掉</title>
+    <link>https://www.rotor1996.top/writing/91-version-dialect-false-update</link>
+    <guid>https://www.rotor1996.top/writing/91-version-dialect-false-update</guid>
+    <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+    <description>清单里的版本号与客户端上报的版本号是两种口径，按语义化版本规则一比，已装最新版也永远判为“有新版”；比较之前，先统一口径。</description>
+  </item>
+  <item>
     <title>目录说它会，不等于它真会</title>
     <link>https://www.rotor1996.top/writing/90-catalog-is-not-capability</link>
     <guid>https://www.rotor1996.top/writing/90-catalog-is-not-capability</guid>
