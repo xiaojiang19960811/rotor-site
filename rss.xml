@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>知识库长大了，先给体量设红线</title>
+    <link>https://www.rotor1996.top/writing/92-kb-volume-guardrails</link>
+    <guid>https://www.rotor1996.top/writing/92-kb-volume-guardrails</guid>
+    <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    <description>主日志一次归档八千多行旧记录，只留最近一个月；活跃页超过 40 KB 就拆分，检查只告警不阻塞；归档的合格标准是条数守恒，不是删了多少。</description>
+  </item>
+  <item>
     <title>已是最新版，更新提示却消不掉</title>
     <link>https://www.rotor1996.top/writing/91-version-dialect-false-update</link>
     <guid>https://www.rotor1996.top/writing/91-version-dialect-false-update</guid>
