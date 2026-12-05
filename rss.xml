@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>新模型不认旧参数名：一次上游 400 的复盘</title>
+    <link>https://www.rotor1996.top/writing/93-adaptive-thinking-400</link>
+    <guid>https://www.rotor1996.top/writing/93-adaptive-thinking-400</guid>
+    <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
+    <description>新一代模型只接受自适应思考参数，网关的通用转换还在发旧参数名；参数转换要按目标模型查表，不能按请求照抄。</description>
+  </item>
+  <item>
     <title>知识库长大了，先给体量设红线</title>
     <link>https://www.rotor1996.top/writing/92-kb-volume-guardrails</link>
     <guid>https://www.rotor1996.top/writing/92-kb-volume-guardrails</guid>
