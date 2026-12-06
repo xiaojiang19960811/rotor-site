@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>慢，先量再猜</title>
+    <link>https://www.rotor1996.top/writing/94-slow-startup-measure-first</link>
+    <guid>https://www.rotor1996.top/writing/94-slow-startup-measure-first</guid>
+    <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
+    <description>同一台机器启动 15 秒到 95 秒都有，分段计时把慢定位在后端到监听的一段；插件、缓存、预热逐个排除，杀毒扫描相关但未证实因果，真正省下约 147 秒的是改安装载荷的搬运方式。</description>
+  </item>
+  <item>
     <title>新模型不认旧参数名：一次上游 400 的复盘</title>
     <link>https://www.rotor1996.top/writing/93-adaptive-thinking-400</link>
     <guid>https://www.rotor1996.top/writing/93-adaptive-thinking-400</guid>

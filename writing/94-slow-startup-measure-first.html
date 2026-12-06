@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>慢，先量再猜 — rotor</title>
+<meta name="description" content="同一台机器启动 15 秒到 95 秒都有，分段计时把慢定位在后端到监听的一段；插件、缓存、预热逐个排除，杀毒扫描相关但未证实因果，真正省下约 147 秒的是改安装载荷的搬运方式。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/94-slow-startup-measure-first">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "慢，先量再猜", "description": "同一台机器启动 15 秒到 95 秒都有，分段计时把慢定位在后端到监听的一段；插件、缓存、预热逐个排除，杀毒扫描相关但未证实因果，真正省下约 147 秒的是改安装载荷的搬运方式。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-07", "mainEntityOfPage": "https://www.rotor1996.top/writing/94-slow-startup-measure-first"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">AI 基础设施</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>慢，先量再猜</h1><p>结论先说：启动慢，先别猜原因，先把启动切成段，量出慢在哪一段。同一个客户端，有时 15 秒开窗，有时 95 秒，猜是猜不出来的。这一轮排查的真正收获不是找到一个元凶，而是用分段计时逐个排除了几个看起来最像元凶的嫌疑人，最后把时间省在真正贵的地方。</p>
+<h2>现象：同一台机器，15 秒到 95 秒都有</h2>
+<p>先看现象有多不稳定。同一台机器、同一个正式版客户端，11 月 26 日两次启动：第一次到首个可见窗口 63 秒，第二次 15 秒。11 月 27 日上午 10 点 18 分的一次启动，到首窗 76 秒；同日 11 点 14 分系统重启后的一次，到首窗 95 秒。</p>
+<p>两次启动的差，主要集中在一段里。从后端服务创建到它建立本地监听，快的 5 秒，慢的 52 秒、64 秒，差出约 45 到 60 秒；监听到首窗另有 8 到 18 秒。慢，主要不在窗口渲染，而在窗口出现之前、后端服务从创建到就绪的那一段。</p>
+<p>这一定位本身就是结论：没有分段计时之前，&quot;启动慢&quot;是一个整体感受；有了分段计时之后，&quot;启动慢&quot;变成了一个具体区间的数字。优化从这里才有靶子。</p>
+<h2>排除：插件、缓存、预热都不是主因</h2>
+<p>嫌疑人一个一个排。首先是插件。真实环境比发行默认多启用两个业务插件，怀疑是它们拖慢了启动。对照实验里，按未加入、首次同时启用、保持启用再开、移除后再开的顺序测，后端到监听分别是 4.5、8.8、5.1、4.8 秒。只加载这两个插件，没有复现 50 秒的等待。</p>
+<p>其次是缓存与部署路径。同一安装目录、隔离用户数据重开，后端到监听 6.9 秒；开发目录的展开包 4.4 秒，都没有复现约 50 秒。真实业务数据的影响还待核对，但&quot;缓存冷&quot;基本已被排除。</p>
+<p>然后是预热：启动前先把候选文件预读一遍，再启动。八轮 AB 对照，不预热的中位数 14.7 秒，预热 13.9 秒，只差 0.7 秒，而且八轮里没有一轮复现 63 秒的慢启动。预热有用，但省的是零头，不是慢启动本身。</p>
+<p>三轮排除下来，常见的三个解释都站不住。没有分段计时和对照实验，这些解释每一个听起来都合理；有了数据，它们一个个被划掉。这就是先量再猜的价值：量不是为了确认猜测，而是为了淘汰猜测。</p>
+<h2>最大的嫌疑人：杀毒扫描相关，但不能定罪</h2>
+<p>最值得怀疑的是系统杀毒软件的实时扫描。11 月 27 日 11 点 23 分的一次慢启动里，扫描记录显示：该后端进程触发了 3,470 次扫描，扫描时长合计约 65 秒，去除重叠后有扫描活动的墙钟时间约 64.9 秒，占所测区间的 80.6%。安装目录的两个资源目录合计 2,978 个文件，各被扫描一次。</p>
+<p>数字很吓人，但结论必须收住：这份记录只能证明扫描在慢启动期间密集发生，不能证明 64.9 秒都能省下来。扫描进行时，后端其他工作可以继续；缺少把扫描与同一线程的同步等待逐条配对的证据，就不能把扫描时长换算成可节省的启动时间。</p>
+<p>另一组数据也提醒了这一点。启动加载的模块从 2,569 个减到 2,113 个后，全新目录的两对样本平均快了 7.5 秒；但同步录制杀毒扫描的那一对，反而慢了 0.8 秒。文件数减少不能直接换算成所有用户的启动收益。</p>
+<p>相关性不是因果，这句话在排障里不是口号，是纪律：没有逐线程配对的证据，相关性只能用来决定&quot;下一步查什么&quot;，不能用来写&quot;优化后能省多少秒&quot;。</p>
+<h2>真正省下时间的地方：搬运方式</h2>
+<p>这一轮真正量出来的大头收益，不在启动本身，而在安装载荷的搬运方式。安装包有 33,406 个文件、约 1.2 GB。同样一份载荷，先解压再整树复制，两轮分别是 205 秒和 219 秒；先解压再同卷移动顶层条目，两轮是 63 秒和 65 秒。只改搬运方式，载荷阶段省下约 147 秒，缩短约 70%。</p>
+<p>另一个可观的收益来自裁剪语言文件。发行层把显示词典与语言资源从八种语言减到两种，文件减少 1,653 个；隔离新目录的对照里，平均启动时间从 88 秒降到 67 秒。这次没有同步录制杀毒扫描，所以同样不能换算成扫描净耗时，但方向是实的。</p>
+<p>还有一个容易踩的坑：窗口出现得早，不等于能用得早。提前展示本地加载页的实验里，首窗从 10 秒降到 3.6 秒，但到可输入的时间基本没变，13 秒左右。用户看到窗口的时间提前了，实际能干活的时间没有提前。报优化收益时，要报&quot;到可输入&quot;，不要只报&quot;到首窗&quot;。</p>
+<h2>收束：四条规则</h2>
+<ol><li>先分段，再归因：安装完成、后端监听、窗口出现、可输入是四件事，分开计时，分开报。</li><li>先排除，再认领：插件、缓存、预热这些常见解释，要用对照实验逐个排除，不能凭感觉认领。</li><li>相关性只用来决定下一步查什么，不用来承诺能省多少秒；没有逐线程配对的证据，不写收益数字。</li><li>真正贵的地方往往不在猜测里：这一轮最大的单项收益来自改搬运方式，省了约 147 秒，是启动排查之外的安装环节。</li></ol>
+<p>一句话收束：启动慢，先量再猜；量出来的慢才有靶子，猜出来的慢只有替罪羊。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "慢，先量再猜", "en": "Slow? Measure First, Then Guess"}, "body": {"zh": "<p>结论先说：启动慢，先别猜原因，先把启动切成段，量出慢在哪一段。同一个客户端，有时 15 秒开窗，有时 95 秒，猜是猜不出来的。这一轮排查的真正收获不是找到一个元凶，而是用分段计时逐个排除了几个看起来最像元凶的嫌疑人，最后把时间省在真正贵的地方。</p>\n<h2>现象：同一台机器，15 秒到 95 秒都有</h2>\n<p>先看现象有多不稳定。同一台机器、同一个正式版客户端，11 月 26 日两次启动：第一次到首个可见窗口 63 秒，第二次 15 秒。11 月 27 日上午 10 点 18 分的一次启动，到首窗 76 秒；同日 11 点 14 分系统重启后的一次，到首窗 95 秒。</p>\n<p>两次启动的差，主要集中在一段里。从后端服务创建到它建立本地监听，快的 5 秒，慢的 52 秒、64 秒，差出约 45 到 60 秒；监听到首窗另有 8 到 18 秒。慢，主要不在窗口渲染，而在窗口出现之前、后端服务从创建到就绪的那一段。</p>\n<p>这一定位本身就是结论：没有分段计时之前，&quot;启动慢&quot;是一个整体感受；有了分段计时之后，&quot;启动慢&quot;变成了一个具体区间的数字。优化从这里才有靶子。</p>\n<h2>排除：插件、缓存、预热都不是主因</h2>\n<p>嫌疑人一个一个排。首先是插件。真实环境比发行默认多启用两个业务插件，怀疑是它们拖慢了启动。对照实验里，按未加入、首次同时启用、保持启用再开、移除后再开的顺序测，后端到监听分别是 4.5、8.8、5.1、4.8 秒。只加载这两个插件，没有复现 50 秒的等待。</p>\n<p>其次是缓存与部署路径。同一安装目录、隔离用户数据重开，后端到监听 6.9 秒；开发目录的展开包 4.4 秒，都没有复现约 50 秒。真实业务数据的影响还待核对，但&quot;缓存冷&quot;基本已被排除。</p>\n<p>然后是预热：启动前先把候选文件预读一遍，再启动。八轮 AB 对照，不预热的中位数 14.7 秒，预热 13.9 秒，只差 0.7 秒，而且八轮里没有一轮复现 63 秒的慢启动。预热有用，但省的是零头，不是慢启动本身。</p>\n<p>三轮排除下来，常见的三个解释都站不住。没有分段计时和对照实验，这些解释每一个听起来都合理；有了数据，它们一个个被划掉。这就是先量再猜的价值：量不是为了确认猜测，而是为了淘汰猜测。</p>\n<h2>最大的嫌疑人：杀毒扫描相关，但不能定罪</h2>\n<p>最值得怀疑的是系统杀毒软件的实时扫描。11 月 27 日 11 点 23 分的一次慢启动里，扫描记录显示：该后端进程触发了 3,470 次扫描，扫描时长合计约 65 秒，去除重叠后有扫描活动的墙钟时间约 64.9 秒，占所测区间的 80.6%。安装目录的两个资源目录合计 2,978 个文件，各被扫描一次。</p>\n<p>数字很吓人，但结论必须收住：这份记录只能证明扫描在慢启动期间密集发生，不能证明 64.9 秒都能省下来。扫描进行时，后端其他工作可以继续；缺少把扫描与同一线程的同步等待逐条配对的证据，就不能把扫描时长换算成可节省的启动时间。</p>\n<p>另一组数据也提醒了这一点。启动加载的模块从 2,569 个减到 2,113 个后，全新目录的两对样本平均快了 7.5 秒；但同步录制杀毒扫描的那一对，反而慢了 0.8 秒。文件数减少不能直接换算成所有用户的启动收益。</p>\n<p>相关性不是因果，这句话在排障里不是口号，是纪律：没有逐线程配对的证据，相关性只能用来决定&quot;下一步查什么&quot;，不能用来写&quot;优化后能省多少秒&quot;。</p>\n<h2>真正省下时间的地方：搬运方式</h2>\n<p>这一轮真正量出来的大头收益，不在启动本身，而在安装载荷的搬运方式。安装包有 33,406 个文件、约 1.2 GB。同样一份载荷，先解压再整树复制，两轮分别是 205 秒和 219 秒；先解压再同卷移动顶层条目，两轮是 63 秒和 65 秒。只改搬运方式，载荷阶段省下约 147 秒，缩短约 70%。</p>\n<p>另一个可观的收益来自裁剪语言文件。发行层把显示词典与语言资源从八种语言减到两种，文件减少 1,653 个；隔离新目录的对照里，平均启动时间从 88 秒降到 67 秒。这次没有同步录制杀毒扫描，所以同样不能换算成扫描净耗时，但方向是实的。</p>\n<p>还有一个容易踩的坑：窗口出现得早，不等于能用得早。提前展示本地加载页的实验里，首窗从 10 秒降到 3.6 秒，但到可输入的时间基本没变，13 秒左右。用户看到窗口的时间提前了，实际能干活的时间没有提前。报优化收益时，要报&quot;到可输入&quot;，不要只报&quot;到首窗&quot;。</p>\n<h2>收束：四条规则</h2>\n<ol><li>先分段，再归因：安装完成、后端监听、窗口出现、可输入是四件事，分开计时，分开报。</li><li>先排除，再认领：插件、缓存、预热这些常见解释，要用对照实验逐个排除，不能凭感觉认领。</li><li>相关性只用来决定下一步查什么，不用来承诺能省多少秒；没有逐线程配对的证据，不写收益数字。</li><li>真正贵的地方往往不在猜测里：这一轮最大的单项收益来自改搬运方式，省了约 147 秒，是启动排查之外的安装环节。</li></ol>\n<p>一句话收束：启动慢，先量再猜；量出来的慢才有靶子，猜出来的慢只有替罪羊。</p>", "en": "<blockquote>Column: Experiment Log ｜ Collection: AI Infrastructure ｜ Source: Desktop client Windows slow-startup measurements (2026-11-26/27, desensitized) ｜ Status: Drafted · Upcoming</blockquote>\n<p>The conclusion first: when startup is slow, don&#x27;t guess the cause — slice startup into segments and measure which segment is slow. The same client sometimes opened its first window in 15 seconds and sometimes in 95. You can&#x27;t guess your way out of that spread. The real yield of this investigation was not finding one culprit, but using segmented timing to rule out, one by one, several suspects that looked guilty — and finally saving time where time was actually expensive.</p>\n<h2>The symptom: 15 to 95 seconds on the same machine</h2>\n<p>First, how unstable the symptom was. Same machine, same production client. On November 26, two launches: the first reached its first visible window in 63 seconds, the second in 15. On November 27 at 10:18, a launch took 76 seconds to the first window; after a system reboot at 11:14 the same day, 95 seconds.</p>\n<p>Almost all of the difference sat in one segment. From backend service creation to it establishing a local listener: as fast as 5 seconds, as slow as 52 and 64 seconds — a gap of roughly 45 to 60 seconds; listener to first window added another 8 to 18 seconds. The slowness was mostly not in rendering the window, but in the stretch before the window appeared, while the backend service went from created to ready.</p>\n<p>That positioning is itself a conclusion: before segmented timing, &quot;slow startup&quot; is a whole-body feeling; after it, &quot;slow startup&quot; is a number attached to a specific interval. Optimization only gets a target from here.</p>\n<h2>Ruling out: plugins, cache, and prewarming were not the cause</h2>\n<p>The suspects were eliminated one at a time. First, plugins. The real environment had two business plugins enabled beyond the shipping defaults, and they looked like the drag. In a controlled experiment — not added, first enabled together, kept enabled and relaunched, then removed — backend-to-listener came out at 4.5, 8.8, 5.1, and 4.8 seconds. Loading just those two plugins never reproduced the roughly 50-second wait.</p>\n<p>Next, cache and deployment path. Relaunching from the same installed directory with an isolated user profile: 6.9 seconds backend-to-listener; the unpacked development build: 4.4 seconds. Neither reproduced the roughly 50 seconds. The effect of real business data is still to be checked, but &quot;cold cache&quot; is mostly ruled out.</p>\n<p>Then prewarming: pre-read the candidate files once before launching. Over eight A/B rounds, the median without prewarming was 14.7 seconds, with prewarming 13.9 — a difference of only 0.7 seconds, and not one of the eight rounds reproduced the 63-second slow start. Prewarming helps, but it saves the small change, not the slow start itself.</p>\n<p>Three rounds of elimination, and the three most common explanations all failed. Without segmented timing and controlled experiments, each one sounds reasonable; with data, each gets crossed out. That is the value of measuring first: measurement exists to eliminate guesses, not to confirm them.</p>\n<h2>The prime suspect: antivirus scanning correlates, but cannot be convicted</h2>\n<p>The most suspicious factor was the operating system&#x27;s antivirus real-time scanning. In one slow launch on November 27 at 11:23, the scan records showed 3,470 scans triggered by the backend process, totaling about 65 seconds of scan time; after removing overlaps, scanning activity covered about 64.9 seconds of wall clock, roughly 80.6% of the measured window. Two resource directories under the install folder accounted for 2,978 files, each scanned once.</p>\n<p>The numbers look damning, but the conclusion has to stop there: the record only proves scanning was dense during the slow launch; it cannot prove that 64.9 seconds could be saved. While scanning runs, the backend&#x27;s other work can continue; without evidence pairing each scan to a synchronous wait on the same thread, scan duration cannot be converted into saved startup time.</p>\n<p>Another dataset from the same day makes the same point. Cutting the modules loaded at startup from 2,569 to 2,113 made two sample pairs in fresh directories faster by 7.5 seconds on average; but the one pair recorded together with antivirus scanning came out 0.8 seconds slower. A smaller file count cannot be converted directly into a startup gain for all users.</p>\n<p>Correlation is not causation. In troubleshooting this is not a slogan but a discipline: without per-thread pairing evidence, correlation only decides what to check next — it never writes the number of seconds an optimization will save.</p>\n<h2>Where time was actually saved: how the payload is moved</h2>\n<p>The biggest measured win in this round was not in startup itself, but in how the install payload is moved. The installer carries 33,406 files, about 1.2 GB. Extracting and then copying the whole tree took 205 and 219 seconds across two rounds; extracting and then moving the top-level entries within the same volume took 63 and 65 seconds. Changing only the move strategy saved about 147 seconds from the payload stage, roughly 70% shorter.</p>\n<p>Another solid gain came from pruning language files. Cutting the display dictionaries and language resources from eight languages to two removed 1,653 files; in isolated fresh-directory comparisons, mean startup fell from 88 seconds to 67. Antivirus scanning was not recorded in that run, so again it cannot be converted into net scan savings — but the direction is real.</p>\n<p>One more easy trap: a window appearing early is not the same as being usable early. In an experiment that showed a local loading page early, the first window dropped from 10 seconds to 3.6 — but time-to-typing barely moved, around 13 seconds in both cases. Users saw the window sooner; the time until they could actually work did not move. When reporting optimization gains, report &quot;to input-ready&quot;, not just &quot;to first window&quot;.</p>\n<h2>Closing: four rules</h2>\n<ol><li>Segment before attributing: install done, backend listening, window visible, and input-ready are four different things — time them separately and report them separately.</li><li>Rule out before claiming: common explanations like plugins, cache, and prewarming must be eliminated with controlled experiments, not claimed on feeling.</li><li>Correlation only decides what to check next; it never promises how many seconds will be saved. Without per-thread pairing evidence, don&#x27;t write a savings number.</li><li>The truly expensive part is often not where you guessed: this round&#x27;s biggest single gain came from changing the move strategy, saving about 147 seconds — in the install step, outside the startup investigation itself.</li></ol>\n<p>In one sentence: when startup is slow, measure first and guess second — only a measured slowness has a target; a guessed slowness only has a scapegoat.</p>"}, "prev": {"url": "/writing/93-adaptive-thinking-400", "t": {"zh": "新模型不认旧参数名：一次上游 400 的复盘", "en": "The New Model Rejects the Old Parameter Name: An Upstream 400, Traced"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"AI 基础设施", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"AI Infrastructure", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
