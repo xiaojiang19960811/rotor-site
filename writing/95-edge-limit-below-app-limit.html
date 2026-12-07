@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>请求没进应用就被拒了：一次 413 的分层复盘 — rotor</title>
+<meta name="description" content="54.45 MiB 的请求在边缘代理就被 413 拦下，应用层的 256 MiB 上限从未生效；根因是边缘配置漂移，而改了文件不等于生效了。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/95-edge-limit-below-app-limit">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "请求没进应用就被拒了：一次 413 的分层复盘", "description": "54.45 MiB 的请求在边缘代理就被 413 拦下，应用层的 256 MiB 上限从未生效；根因是边缘配置漂移，而改了文件不等于生效了。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-08", "mainEntityOfPage": "https://www.rotor1996.top/writing/95-edge-limit-below-app-limit"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">AI 基础设施</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>请求没进应用就被拒了：一次 413 的分层复盘</h1><p>结论先说：应用没拒绝这个请求，应用根本没见到这个请求。一个 54.45 MiB 的请求在边缘代理层就被拦下，返回 413，而应用层能接受的上限是它的五倍多。排障时第一反应往往是查应用日志、查业务代码，但这次应用日志里什么都没有——因为拒绝发生在应用之前。先问&quot;请求走到哪一层了&quot;，再问&quot;哪一层拒绝了它&quot;。</p>
+<h2>现象：413，但应用日志里没有这个请求</h2>
+<p>2026 年 9 月 19 日，一台自托管的多模型网关收到报错：调用方发往 <code>/v1/responses</code> 的请求返回 413。请求体是 57,099,918 字节，约 54.45 MiB。</p>
+<p>反常的是应用日志里查不到这次请求。网关的用量日志里能看到同一客户端稍早的成功请求，但 413 那几次在应用层没有任何记录。请求如果进了应用，至少会留下一条记录；一条都没有，说明它在到达应用之前就被挡住了。</p>
+<p>而 54.45 MiB 并不算大：应用层默认的请求体上限是 256 MiB。一个远低于应用上限的请求被拒，拒绝它的那一层，用的不是应用的上限。</p>
+<h2>定位：边缘上限低于应用上限</h2>
+<p>查边缘代理的配置，答案立刻清楚了。网关前面那台反向代理的 HTTP 与 HTTPS 两个入口都配着 50 MiB 的请求体上限；请求 54.45 MiB，超过 50 MiB，代理直接返回 413，请求没有进入后面的应用容器。</p>
+<p>于是这张图就完整了：请求要过两道门，第一道门限 50 MiB，第二道门限 256 MiB。第一道门比第二道门窄，请求卡在第一道门，应用的 256 MiB 上限从来没有机会生效。</p>
+<p>修复本身没有悬念：把两个入口的上限都对齐到 256 MiB，与应用层一致；改完先校验配置再平滑重载，确认健康检查返回正常。同日 17 点 27 分，同一调用方发来的请求返回 200，17 点 17 分之后没有再出现新的 413。</p>
+<h2>根因：配置漂移，不是安全策略</h2>
+<p>真正值得写下来的不是修复，而是这个 50 MiB 是怎么留在那里的。</p>
+<p>这不是谁确认过的&quot;50 MiB 安全策略&quot;，而是配置漂移。两个月前，部署基线文档已经把通用反向代理上限写成 256 MiB；但发布流程只负责切换应用容器与健康检查，并不托管反向代理的配置文件。后来应用层上限升到 256 MiB 时，没有任何一个环节顺带把边缘配置同步上去。边缘配置文件的修改时间还停留在四个月前，应用已经走了两代。</p>
+<p>每一层的上限单独看都合理，合起来看却互相矛盾，而矛盾只有在请求体大到卡进两层之间时才会暴露。平时的小请求两道门都过得去，配置漂移可以安静地存在几个月，直到某个客户端的请求体第一次超过较窄的那道门。</p>
+<h2>过程里的第二个坑：改了文件不等于生效了</h2>
+<p>这次排障里还有一个独立的教训。第一次变更时，配置文件其实已经改好了，但重载没有执行。变更脚本里先跑了一个对比命令，命令在存在差异时返回非零退出码，脚本开启了&quot;遇错即停&quot;，于是整个脚本在重载之前就中止了。文件改了，服务没重载，旧的 50 MiB 还在生效。</p>
+<p>直到 17 点 25 分手动重载成功，新的上限才真正生效。文件内容与运行状态是两回事：改配置只改了磁盘上的文本，重载才改了内存里的行为。排障时如果只看文件内容，会以为&quot;已经修好了&quot;，而线上还在用旧配置。</p>
+<p>这条规则可以推广：任何&quot;改了配置&quot;的结论，都要配一个&quot;运行态已确认&quot;的证据。配置校验通过、进程状态正常、重载后的实际配置里能看到新值、真实请求返回 200——缺了最后一步，前面的步骤都只是&quot;我以为修好了&quot;。</p>
+<h2>归因要收住：IP 不能单独定罪</h2>
+<p>同一个事故里还有一个归因细节。边缘代理在拒绝请求之前不解析 API 密钥，日志里只有来源 IP 与客户端标识。把 413 归因到某个用户，需要拿相邻时间窗口的应用日志去对照：同一 IP、同一客户端的成功请求对应哪个账号。</p>
+<p>这次能确认受影响的用户，是因为同一 IP 在相邻窗口的成功请求都属于同一个账号。但历史日志里还有其他来源的超限请求，大小在 50.8 到 63 MiB 之间，有的出口 IP 会被多个账号复用。那些条目只能做候选关联，不能仅凭 IP 宣称唯一用户。</p>
+<h2>收束：五条规则</h2>
+<ol><li>请求先分层，再定位：应用、代理、负载均衡各有自己的上限；报错先问请求走到哪一层，再问哪一层拒绝了它。</li><li>每层的上限要对齐：边缘上限低于应用上限时，较窄的那道门才是真实上限；基线文档改了，发布流程也要覆盖到边缘配置，否则就是配置漂移。</li><li>改了文件不等于生效了：配置校验、进程状态、重载后的实际配置、真实请求返回 200，四步缺一不可。</li><li>放大上限不是放开上限：不要设为无限制；放大只是解除第一道门禁，请求膨胀本身没有解决，放大之后继续观察请求体、内存与错误率，再定长期值。</li><li>治本在客户端：调用方仍应避免无界重发完整历史、工具定义与附件；放大代理只能解除第一道门禁，不能解决请求膨胀本身。</li></ol>
+<p>一句话收束：请求没进应用就被拒，先查它卡在哪一层，而不是应用为什么拒绝它。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "请求没进应用就被拒了：一次 413 的分层复盘", "en": "Rejected Before Reaching the App: A 413, Traced Layer by Layer"}, "body": {"zh": "<p>结论先说：应用没拒绝这个请求，应用根本没见到这个请求。一个 54.45 MiB 的请求在边缘代理层就被拦下，返回 413，而应用层能接受的上限是它的五倍多。排障时第一反应往往是查应用日志、查业务代码，但这次应用日志里什么都没有——因为拒绝发生在应用之前。先问&quot;请求走到哪一层了&quot;，再问&quot;哪一层拒绝了它&quot;。</p>\n<h2>现象：413，但应用日志里没有这个请求</h2>\n<p>2026 年 9 月 19 日，一台自托管的多模型网关收到报错：调用方发往 <code>/v1/responses</code> 的请求返回 413。请求体是 57,099,918 字节，约 54.45 MiB。</p>\n<p>反常的是应用日志里查不到这次请求。网关的用量日志里能看到同一客户端稍早的成功请求，但 413 那几次在应用层没有任何记录。请求如果进了应用，至少会留下一条记录；一条都没有，说明它在到达应用之前就被挡住了。</p>\n<p>而 54.45 MiB 并不算大：应用层默认的请求体上限是 256 MiB。一个远低于应用上限的请求被拒，拒绝它的那一层，用的不是应用的上限。</p>\n<h2>定位：边缘上限低于应用上限</h2>\n<p>查边缘代理的配置，答案立刻清楚了。网关前面那台反向代理的 HTTP 与 HTTPS 两个入口都配着 50 MiB 的请求体上限；请求 54.45 MiB，超过 50 MiB，代理直接返回 413，请求没有进入后面的应用容器。</p>\n<p>于是这张图就完整了：请求要过两道门，第一道门限 50 MiB，第二道门限 256 MiB。第一道门比第二道门窄，请求卡在第一道门，应用的 256 MiB 上限从来没有机会生效。</p>\n<p>修复本身没有悬念：把两个入口的上限都对齐到 256 MiB，与应用层一致；改完先校验配置再平滑重载，确认健康检查返回正常。同日 17 点 27 分，同一调用方发来的请求返回 200，17 点 17 分之后没有再出现新的 413。</p>\n<h2>根因：配置漂移，不是安全策略</h2>\n<p>真正值得写下来的不是修复，而是这个 50 MiB 是怎么留在那里的。</p>\n<p>这不是谁确认过的&quot;50 MiB 安全策略&quot;，而是配置漂移。两个月前，部署基线文档已经把通用反向代理上限写成 256 MiB；但发布流程只负责切换应用容器与健康检查，并不托管反向代理的配置文件。后来应用层上限升到 256 MiB 时，没有任何一个环节顺带把边缘配置同步上去。边缘配置文件的修改时间还停留在四个月前，应用已经走了两代。</p>\n<p>每一层的上限单独看都合理，合起来看却互相矛盾，而矛盾只有在请求体大到卡进两层之间时才会暴露。平时的小请求两道门都过得去，配置漂移可以安静地存在几个月，直到某个客户端的请求体第一次超过较窄的那道门。</p>\n<h2>过程里的第二个坑：改了文件不等于生效了</h2>\n<p>这次排障里还有一个独立的教训。第一次变更时，配置文件其实已经改好了，但重载没有执行。变更脚本里先跑了一个对比命令，命令在存在差异时返回非零退出码，脚本开启了&quot;遇错即停&quot;，于是整个脚本在重载之前就中止了。文件改了，服务没重载，旧的 50 MiB 还在生效。</p>\n<p>直到 17 点 25 分手动重载成功，新的上限才真正生效。文件内容与运行状态是两回事：改配置只改了磁盘上的文本，重载才改了内存里的行为。排障时如果只看文件内容，会以为&quot;已经修好了&quot;，而线上还在用旧配置。</p>\n<p>这条规则可以推广：任何&quot;改了配置&quot;的结论，都要配一个&quot;运行态已确认&quot;的证据。配置校验通过、进程状态正常、重载后的实际配置里能看到新值、真实请求返回 200——缺了最后一步，前面的步骤都只是&quot;我以为修好了&quot;。</p>\n<h2>归因要收住：IP 不能单独定罪</h2>\n<p>同一个事故里还有一个归因细节。边缘代理在拒绝请求之前不解析 API 密钥，日志里只有来源 IP 与客户端标识。把 413 归因到某个用户，需要拿相邻时间窗口的应用日志去对照：同一 IP、同一客户端的成功请求对应哪个账号。</p>\n<p>这次能确认受影响的用户，是因为同一 IP 在相邻窗口的成功请求都属于同一个账号。但历史日志里还有其他来源的超限请求，大小在 50.8 到 63 MiB 之间，有的出口 IP 会被多个账号复用。那些条目只能做候选关联，不能仅凭 IP 宣称唯一用户。</p>\n<h2>收束：五条规则</h2>\n<ol><li>请求先分层，再定位：应用、代理、负载均衡各有自己的上限；报错先问请求走到哪一层，再问哪一层拒绝了它。</li><li>每层的上限要对齐：边缘上限低于应用上限时，较窄的那道门才是真实上限；基线文档改了，发布流程也要覆盖到边缘配置，否则就是配置漂移。</li><li>改了文件不等于生效了：配置校验、进程状态、重载后的实际配置、真实请求返回 200，四步缺一不可。</li><li>放大上限不是放开上限：不要设为无限制；放大只是解除第一道门禁，请求膨胀本身没有解决，放大之后继续观察请求体、内存与错误率，再定长期值。</li><li>治本在客户端：调用方仍应避免无界重发完整历史、工具定义与附件；放大代理只能解除第一道门禁，不能解决请求膨胀本身。</li></ol>\n<p>一句话收束：请求没进应用就被拒，先查它卡在哪一层，而不是应用为什么拒绝它。</p>", "en": "<blockquote>Column: Experiment Log ｜ Collection: AI Infrastructure ｜ Source: Multi-model gateway request-body limit incident record (2026-09-19, desensitized) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: the app did not reject this request — the app never saw it. A 54.45 MiB request was stopped at the edge proxy and answered with a 413, while the app layer would have accepted more than five times that size. The first instinct in debugging is to check the app logs and the business code, but this time the app logs held nothing — because the rejection happened before the app. Ask which layer the request reached first, then ask which layer rejected it.</p>\n<h2>The symptom: a 413, but nothing in the app logs</h2>\n<p>On September 19, 2026, a self-hosted multi-model gateway reported an error: a caller sending to <code>/v1/responses</code> got a 413. The request body was 57,099,918 bytes, about 54.45 MiB.</p>\n<p>The odd part was that the app logs had no trace of the request. The gateway&#x27;s usage logs showed earlier successful requests from the same client, but the 413 attempts left nothing in the app layer. Had the request reached the app, it would have left at least one record; with none at all, it must have been stopped before the app.</p>\n<p>And 54.45 MiB is not large: the app layer&#x27;s default request-body limit is 256 MiB. A request far below the app limit was rejected, so the layer that rejected it was not using the app&#x27;s limit.</p>\n<h2>The location: the edge limit sat below the app limit</h2>\n<p>Checking the edge proxy&#x27;s configuration made the answer obvious. The reverse proxy in front of the gateway had a 50 MiB request-body limit on both its HTTP and HTTPS entries; the 54.45 MiB request exceeded 50 MiB, so the proxy returned a 413 directly and the request never entered the app container behind it.</p>\n<p>That completes the picture: the request had to pass two gates, the first limited to 50 MiB and the second to 256 MiB. The first gate was narrower than the second, the request jammed at the first gate, and the app&#x27;s 256 MiB limit never had a chance to apply.</p>\n<p>The fix itself was straightforward: align both entries to 256 MiB to match the app layer; validate the configuration and reload smoothly, then confirm the health check returned normally. At 17:27 the same day, a request from the same caller returned 200, and no new 413 appeared after 17:17.</p>\n<h2>The root cause: configuration drift, not a security policy</h2>\n<p>What is worth writing down is not the fix, but how that 50 MiB got left there.</p>\n<p>It was not a &quot;50 MiB security policy&quot; anyone had confirmed; it was configuration drift. Two months earlier, the deployment baseline document had already set the generic reverse-proxy limit to 256 MiB. But the release flow only switched the app container and ran health checks — it did not manage the reverse proxy&#x27;s configuration file. When the app-layer limit later rose to 256 MiB, no step in the process carried the edge configuration along. The edge configuration file&#x27;s modification time was still four months old, while the app had moved on two generations.</p>\n<p>Each layer&#x27;s limit looked reasonable on its own; together they contradicted each other, and the contradiction only surfaced when a request body grew large enough to wedge between the two layers. Ordinary small requests passed both gates, so the drift could sit quietly for months until a client&#x27;s request first exceeded the narrower gate.</p>\n<h2>A second trap in the process: editing the file is not applying it</h2>\n<p>There is a second, separate lesson in this incident. On the first change attempt, the configuration file had actually been edited, but the reload never ran. The change script first ran a comparison command, which returns a nonzero exit code when differences exist; the script was set to stop on error, so it aborted before the reload. The file was changed, the service was not reloaded, and the old 50 MiB stayed in effect.</p>\n<p>Only at 17:25, when the reload was run manually and succeeded, did the new limit actually take effect. File contents and running state are two different things: editing a configuration changes text on disk; reloading changes behavior in memory. Debugging by reading the file alone would conclude &quot;already fixed&quot; while production still ran the old configuration.</p>\n<p>The rule generalizes: any claim of &quot;configuration changed&quot; needs matching evidence that &quot;the running state is confirmed.&quot; Configuration validation passed, process state normal, the reloaded configuration showing the new value, a real request returning 200 — without that last step, the earlier steps only mean &quot;I thought it was fixed.&quot;</p>\n<h2>Attribution must stop short: an IP alone cannot convict</h2>\n<p>The same incident holds one more attribution detail. The edge proxy does not parse API keys before rejecting a request, so its logs hold only the source IP and client identifier. Attributing a 413 to a particular user requires cross-checking the app logs in the adjacent time window: which account the successful requests from the same IP and client belong to.</p>\n<p>The affected user could be confirmed this time because the successful requests from that IP in the adjacent window all belonged to one account. But the historical logs hold other oversized requests, between 50.8 and 63 MiB, and some egress IPs are shared by multiple accounts. Those entries can only be candidate associations; an IP alone cannot declare a single user. Precise attribution would need desensitized account identifiers correlated at the app entry or in the edge logs, not the raw key.</p>\n<h2>Closing: five rules</h2>\n<ol><li>Layer the request before locating the fault: the app, the proxy, and the load balancer each have their own limits; first ask which layer the request reached, then which layer rejected it.</li><li>Align the limits across layers: when the edge limit sits below the app limit, the narrower gate is the real limit; if the baseline document changes, the release flow must also cover the edge configuration, or the result is configuration drift.</li><li>Editing a file is not applying it: configuration validation, process state, the reloaded configuration, and a real request returning 200 — all four are required.</li><li>Raising a limit is not removing it: do not set it to unlimited; raising only lifts the first gate and does not fix request bloat, so keep watching request size, memory, and error rates before settling a long-term value.</li><li>The lasting fix is on the client: callers should still avoid unbounded resends of full history, tool definitions, and attachments; widening the proxy only lifts the first gate, it does not solve request bloat itself.</li></ol>\n<p>One line to close: when a request is rejected before reaching the app, find which layer it jammed in — not why the app rejected it.</p>"}, "prev": {"url": "/writing/94-slow-startup-measure-first", "t": {"zh": "慢，先量再猜", "en": "Slow? Measure First, Then Guess"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"AI 基础设施", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"AI Infrastructure", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

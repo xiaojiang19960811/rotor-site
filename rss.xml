@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>请求没进应用就被拒了：一次 413 的分层复盘</title>
+    <link>https://www.rotor1996.top/writing/95-edge-limit-below-app-limit</link>
+    <guid>https://www.rotor1996.top/writing/95-edge-limit-below-app-limit</guid>
+    <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
+    <description>54.45 MiB 的请求在边缘代理就被 413 拦下，应用层的 256 MiB 上限从未生效；根因是边缘配置漂移，而改了文件不等于生效了。</description>
+  </item>
+  <item>
     <title>慢，先量再猜</title>
     <link>https://www.rotor1996.top/writing/94-slow-startup-measure-first</link>
     <guid>https://www.rotor1996.top/writing/94-slow-startup-measure-first</guid>
