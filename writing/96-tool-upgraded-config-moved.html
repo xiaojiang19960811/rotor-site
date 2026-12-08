@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工具升了级，配置却还留在旧地方 — rotor</title>
+<meta name="description" content="包管理器升到 11 版后不再读旧位置的覆盖配置，冻结安装被锁文件拒绝；先问配置现在写在哪，而不是先怀疑锁文件坏了。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/96-tool-upgraded-config-moved">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "工具升了级，配置却还留在旧地方", "description": "包管理器升到 11 版后不再读旧位置的覆盖配置，冻结安装被锁文件拒绝；先问配置现在写在哪，而不是先怀疑锁文件坏了。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-09", "mainEntityOfPage": "https://www.rotor1996.top/writing/96-tool-upgraded-config-moved"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">AI 基础设施</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>工具升了级，配置却还留在旧地方</h1><p>结论先说：包管理器升到大版本后，冻结安装被锁文件拒绝，第一反应不应该是&quot;锁文件坏了&quot;。这次的报错信息其实已经把根因写出来了：配置与锁文件记录的不一致，而且旧位置的配置字段&quot;不再被读取&quot;。工具升级改的是&quot;从哪读配置&quot;，锁文件没变，配置也没变，变的是读取规则。先问&quot;配置现在写在哪&quot;，再问&quot;锁文件是不是坏了&quot;。</p>
+<h2>发生了什么</h2>
+<p>本地验证一个新版本时，本机装的包管理器是 11 版，执行冻结安装（按锁文件精确安装，不允许改动）直接被拒绝，报错是锁文件配置不匹配。同一份代码、同一份锁文件，在持续集成里用 9 版装得好好的，锁文件本身的版本也是 9。</p>
+<p>最终用 9 版完成了安装、全部测试与构建，版本正常发布。已发布的产物完全不受影响，出问题的是本机前端依赖安装这一步。</p>
+<h2>三层错位，单独看都没错</h2>
+<p>根因不在任何一处&quot;坏了&quot;，而在三层事实错位了：</p>
+<ol><li><strong>配置位置变了</strong>：11 版不再读取写在清单文件里那个旧字段的覆盖配置。覆盖配置本身还在文件里，一个字没动，只是不再有人读它。</li><li><strong>锁文件没变</strong>：锁文件仍记录着旧的覆盖配置。冻结安装的规则是&quot;当前配置必须与锁文件记录一致&quot;，读不到配置，就等于配置变了，于是拒绝安装。</li><li><strong>版本没钉住</strong>：仓库没有声明应该用哪个版本的包管理器，本机装了 11 版就直接用 11 版，不会自动切回 9 版。</li></ol>
+<p>三层各自都合理：新版工具改读取规则是它的自由，锁文件忠实记录旧配置是它的职责，仓库不声明版本也是一种常见选择。合在一起，安装就被拒绝了。排障时只盯其中一层，很容易得出错误的结论。</p>
+<p>还有一个对比值得注意：同一份代码在持续集成里一直装得好好的，因为持续集成把工具版本钉在 9 版，本机装的是 11 版。同一份代码在两处表现不同时，先比环境差异，不比代码差异。代码没变，变的是跑代码的工具版本，证据就该往工具版本上找。</p>
+<h2>报错信息本身就是线索</h2>
+<p>这次报错值得细读：它同时给了两条信息，一是&quot;当前覆盖配置与锁文件记录不一致&quot;，二是&quot;清单文件里的那个字段不再被读取&quot;。第二条是根因，第一条是后果。顺着第二条往下想，问题就从&quot;锁文件是不是坏了&quot;变成了&quot;配置现在应该写在哪&quot;。</p>
+<p>常见的错误反应是删掉锁文件重新生成。删锁文件等于删证据：它会把一份可复现的、经过验证的依赖集合，换成一份当场重新解析的集合。依赖版本一动，复现问题就变成了另一个问题。锁文件是最后才怀疑的对象，不是第一个。</p>
+<h2>别把临时解法写成永久规则</h2>
+<p>验证中还有一个细节值得单独说：同一份代码在另一条线上用 10 版安装，只打印警告，不报错，测试与构建都通过。所以这条线的上限是&quot;不高于 10 版&quot;，而不是&quot;只能用 9 版&quot;。</p>
+<p>临时解法与永久规则的区别就在这里。用 9 版装通了，是事实；&quot;必须用 9 版&quot;，是推论，而且是错的推论。把一次成功的偶然条件写成规则，下次有人装了 10 版被拦下来，又要花一轮时间证明 10 版其实没问题。结论写多宽，取决于证据测了多宽：只测了 9 版和 10 版，就只写到&quot;不高于 10 版&quot;。</p>
+<h2>附带的一个坑：重装依赖别让工具清空目录</h2>
+<p>同一轮验证里还有一个环境限制：包管理器清理旧依赖目录时，没有交互终端会直接中止。处理办法是按不删除原则，把旧目录移走保留，再重装。</p>
+<p>在 Windows 上移走旧目录还有一个细节：依赖目录用链接链到集中存储，改名后顶层链接会指向新装的目录。删除旧目录时不要用会跟随链接的工具，否则可能删到新内容；用资源管理器移入回收站，只删链接本身。</p>
+<h2>小结</h2>
+<p>工具大版本升级后安装失败，先问三个问题：配置现在写在哪，锁文件记录的是什么，当前用的是哪个版本。三个答案对不上，安装被拒绝是合理的；删锁文件重装，是把证据删掉再解决问题。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "工具升了级，配置却还留在旧地方", "en": "The Tool Upgraded. The Config Stayed Behind."}, "body": {"zh": "<p>结论先说：包管理器升到大版本后，冻结安装被锁文件拒绝，第一反应不应该是&quot;锁文件坏了&quot;。这次的报错信息其实已经把根因写出来了：配置与锁文件记录的不一致，而且旧位置的配置字段&quot;不再被读取&quot;。工具升级改的是&quot;从哪读配置&quot;，锁文件没变，配置也没变，变的是读取规则。先问&quot;配置现在写在哪&quot;，再问&quot;锁文件是不是坏了&quot;。</p>\n<h2>发生了什么</h2>\n<p>本地验证一个新版本时，本机装的包管理器是 11 版，执行冻结安装（按锁文件精确安装，不允许改动）直接被拒绝，报错是锁文件配置不匹配。同一份代码、同一份锁文件，在持续集成里用 9 版装得好好的，锁文件本身的版本也是 9。</p>\n<p>最终用 9 版完成了安装、全部测试与构建，版本正常发布。已发布的产物完全不受影响，出问题的是本机前端依赖安装这一步。</p>\n<h2>三层错位，单独看都没错</h2>\n<p>根因不在任何一处&quot;坏了&quot;，而在三层事实错位了：</p>\n<ol><li><strong>配置位置变了</strong>：11 版不再读取写在清单文件里那个旧字段的覆盖配置。覆盖配置本身还在文件里，一个字没动，只是不再有人读它。</li><li><strong>锁文件没变</strong>：锁文件仍记录着旧的覆盖配置。冻结安装的规则是&quot;当前配置必须与锁文件记录一致&quot;，读不到配置，就等于配置变了，于是拒绝安装。</li><li><strong>版本没钉住</strong>：仓库没有声明应该用哪个版本的包管理器，本机装了 11 版就直接用 11 版，不会自动切回 9 版。</li></ol>\n<p>三层各自都合理：新版工具改读取规则是它的自由，锁文件忠实记录旧配置是它的职责，仓库不声明版本也是一种常见选择。合在一起，安装就被拒绝了。排障时只盯其中一层，很容易得出错误的结论。</p>\n<p>还有一个对比值得注意：同一份代码在持续集成里一直装得好好的，因为持续集成把工具版本钉在 9 版，本机装的是 11 版。同一份代码在两处表现不同时，先比环境差异，不比代码差异。代码没变，变的是跑代码的工具版本，证据就该往工具版本上找。</p>\n<h2>报错信息本身就是线索</h2>\n<p>这次报错值得细读：它同时给了两条信息，一是&quot;当前覆盖配置与锁文件记录不一致&quot;，二是&quot;清单文件里的那个字段不再被读取&quot;。第二条是根因，第一条是后果。顺着第二条往下想，问题就从&quot;锁文件是不是坏了&quot;变成了&quot;配置现在应该写在哪&quot;。</p>\n<p>常见的错误反应是删掉锁文件重新生成。删锁文件等于删证据：它会把一份可复现的、经过验证的依赖集合，换成一份当场重新解析的集合。依赖版本一动，复现问题就变成了另一个问题。锁文件是最后才怀疑的对象，不是第一个。</p>\n<h2>别把临时解法写成永久规则</h2>\n<p>验证中还有一个细节值得单独说：同一份代码在另一条线上用 10 版安装，只打印警告，不报错，测试与构建都通过。所以这条线的上限是&quot;不高于 10 版&quot;，而不是&quot;只能用 9 版&quot;。</p>\n<p>临时解法与永久规则的区别就在这里。用 9 版装通了，是事实；&quot;必须用 9 版&quot;，是推论，而且是错的推论。把一次成功的偶然条件写成规则，下次有人装了 10 版被拦下来，又要花一轮时间证明 10 版其实没问题。结论写多宽，取决于证据测了多宽：只测了 9 版和 10 版，就只写到&quot;不高于 10 版&quot;。</p>\n<h2>附带的一个坑：重装依赖别让工具清空目录</h2>\n<p>同一轮验证里还有一个环境限制：包管理器清理旧依赖目录时，没有交互终端会直接中止。处理办法是按不删除原则，把旧目录移走保留，再重装。</p>\n<p>在 Windows 上移走旧目录还有一个细节：依赖目录用链接链到集中存储，改名后顶层链接会指向新装的目录。删除旧目录时不要用会跟随链接的工具，否则可能删到新内容；用资源管理器移入回收站，只删链接本身。</p>\n<h2>小结</h2>\n<p>工具大版本升级后安装失败，先问三个问题：配置现在写在哪，锁文件记录的是什么，当前用的是哪个版本。三个答案对不上，安装被拒绝是合理的；删锁文件重装，是把证据删掉再解决问题。</p>", "en": "<blockquote>Column: Experiment Log ｜ Collection: AI Infrastructure ｜ Source: Multi-model gateway frontend dependency install incident record (2026-12-08, desensitized) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: when a package manager&#x27;s major upgrade makes a frozen install fail against the lockfile, the first instinct should not be &quot;the lockfile is corrupt.&quot; The error message this time already stated the cause: the configuration did not match what the lockfile recorded, and the configuration field in its old location was &quot;no longer read.&quot; The upgrade changed where the configuration is read from. The lockfile did not change, the configuration did not change — the reading rule changed. Ask where the configuration lives now before asking whether the lockfile is broken.</p>\n<h2>What happened</h2>\n<p>While verifying a new release locally, the machine had version 11 of the package manager installed. A frozen install — install exactly from the lockfile, no changes allowed — was refused outright with a lockfile configuration mismatch error. The same code and the same lockfile installed fine in continuous integration on version 9, and the lockfile itself was version 9.</p>\n<p>Version 9 was eventually used to complete the install, the full test suite, and the build, and the release went out normally. The published artifact was never affected; only the local frontend dependency install step broke.</p>\n<h2>Three layers out of alignment, each fine on its own</h2>\n<p>The cause was not that any one thing was &quot;broken.&quot; Three facts had drifted out of alignment:</p>\n<ol><li><strong>The configuration location changed</strong>: version 11 no longer reads the overrides configuration from the old field in the manifest file. The overrides were still in the file, untouched — nobody reads them anymore.</li><li><strong>The lockfile did not change</strong>: it still recorded the old overrides. The frozen install rule is &quot;the current configuration must match what the lockfile records,&quot; so unread configuration counts as changed configuration, and the install is refused.</li><li><strong>The version was not pinned</strong>: the repository declared no package manager version, so a machine with version 11 installed simply used version 11. It never switched back to version 9 on its own.</li></ol>\n<p>Each layer is reasonable on its own: a new tool version is free to change its reading rules, a lockfile&#x27;s job is to faithfully record the old configuration, and leaving the version undeclared is a common choice. Together, they refuse the install. Debugging with only one layer in view easily produces the wrong conclusion.</p>\n<p>One comparison is worth noting: the same code had always installed fine in continuous integration, because CI pinned the tool at version 9 while the local machine ran version 11. When the same code behaves differently in two places, compare the environments first, not the code. The code did not change; the tool running it did, so the evidence belongs with the tool version.</p>\n<h2>The error message itself is the clue</h2>\n<p>This error is worth reading closely: it gave two pieces of information at once — first, that &quot;the current overrides configuration doesn&#x27;t match the value found in the lockfile,&quot; and second, that the field in the manifest file &quot;is no longer read.&quot; The second is the cause; the first is the consequence. Following the second one reframes the question from &quot;is the lockfile broken&quot; to &quot;where should the configuration be written now.&quot;</p>\n<p>The common wrong reaction is to delete the lockfile and regenerate it. Deleting the lockfile deletes evidence: it replaces a reproducible, verified dependency set with one resolved on the spot. Once dependency versions move, reproducing the problem becomes a different problem. The lockfile is the last suspect, not the first.</p>\n<h2>Don&#x27;t write a temporary fix into a permanent rule</h2>\n<p>One more detail from the verification is worth stating separately: the same code installed on another line with version 10, which printed only a warning, raised no error, and passed tests and builds. So the ceiling on this line is &quot;no higher than version 10,&quot; not &quot;only version 9 works.&quot;</p>\n<p>That is the difference between a temporary fix and a permanent rule. Installing successfully with version 9 is a fact; &quot;version 9 is required&quot; is an inference — and a wrong one. Writing a one-off success condition into a rule means the next person who installs version 10 and gets blocked will spend another round proving version 10 was fine all along. How wide a conclusion is written depends on how wide the evidence was measured: only versions 9 and 10 were tested, so the conclusion stops at &quot;no higher than version 10.&quot;</p>\n<h2>A side pitfall: don&#x27;t let the tool empty the directory on reinstall</h2>\n<p>The same verification round hit one more environment limit: when the package manager tried to clear the old dependency directory, it aborted without an interactive terminal. The fix, following a no-delete principle, was to move the old directory aside and keep it, then reinstall.</p>\n<p>On Windows, moving the old directory aside has one more detail: the dependency directory links into a central store, and after renaming, the top-level link points at the freshly installed directory. When deleting the old directory, don&#x27;t use a tool that follows links, or it may delete the new content; move it to the recycle bin with the file manager, which removes only the link itself.</p>\n<h2>Closing</h2>\n<p>When an install fails after a tool&#x27;s major upgrade, ask three questions: where is the configuration written now, what does the lockfile record, and which version is actually running. If the three answers don&#x27;t line up, the refusal is reasonable; deleting the lockfile and reinstalling is deleting the evidence before solving the problem.</p>"}, "prev": {"url": "/writing/95-edge-limit-below-app-limit", "t": {"zh": "请求没进应用就被拒了：一次 413 的分层复盘", "en": "Rejected Before Reaching the App: A 413, Traced Layer by Layer"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"AI 基础设施", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"AI Infrastructure", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

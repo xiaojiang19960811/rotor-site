@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>工具升了级，配置却还留在旧地方</title>
+    <link>https://www.rotor1996.top/writing/96-tool-upgraded-config-moved</link>
+    <guid>https://www.rotor1996.top/writing/96-tool-upgraded-config-moved</guid>
+    <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+    <description>包管理器升到 11 版后不再读旧位置的覆盖配置，冻结安装被锁文件拒绝；先问配置现在写在哪，而不是先怀疑锁文件坏了。</description>
+  </item>
+  <item>
     <title>请求没进应用就被拒了：一次 413 的分层复盘</title>
     <link>https://www.rotor1996.top/writing/95-edge-limit-below-app-limit</link>
     <guid>https://www.rotor1996.top/writing/95-edge-limit-below-app-limit</guid>
