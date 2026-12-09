@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>系统认不出你，先核对身份的三要素 — rotor</title>
+<meta name="description" content="签发地址一换，旧台账就认不出主人了：身份由签发方、租户、员工三要素组成，排障先逐项核对。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/97-identity-three-checks">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "系统认不出你，先核对身份的三要素", "description": "签发地址一换，旧台账就认不出主人了：身份由签发方、租户、员工三要素组成，排障先逐项核对。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-10", "mainEntityOfPage": "https://www.rotor1996.top/writing/97-identity-three-checks"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>系统认不出你，先核对身份的三要素</h1><p>结论先说：本地台账打不开，页面提示台账所有者与当前用户同名。名字没错，错的是名字之外的三样东西：身份是谁签发的、属于哪个租户、对应哪个员工。一次域名迁移改了第一项，旧台账还写着旧地址，系统就认不出主人了。排障时先逐项核对这三要素，再谈修复；修的时候先备份再改所有者，改完只算修好一台。</p>
+<h2>发生了什么</h2>
+<p>一份保存在本机的台账，某天打不开了。页面提示台账所有者与当前用户同名：名字对得上，系统却不放行。</p>
+<p>核对后发现，身份服务的签发地址前不久从旧域名迁到了新平台。台账里记的所有者，仍是按旧地址签发的那个身份。名字相同，签发方不同，系统判定为两个人。同一套系统里，未登记的访问和跨租户的访问本来就会被直接拒绝，所以&quot;打不开&quot;本身不稀奇，稀奇的是名字明明对得上。</p>
+<p>修复办法是：在租户与员工标识都匹配的前提下，先给旧台账做备份，再把所有者更新为新地址下的身份。本机验证过，备份后业务字段完整。需要注意的是，这次修复只改了本机的安装状态，其他机器上的台账要分别核实：一台修好了，不等于全部修好了。</p>
+<h2>身份由三要素组成</h2>
+<p>一个人能被系统认出来，靠的不是名字，而是三样东西合在一起：</p>
+<ol><li><strong>谁签发的</strong>：身份由哪个服务签发，签发地址就是它的落款。域名一迁，落款就变了，旧记录上的落款随之失效。</li><li><strong>哪个租户</strong>：租户是隔离边界。同一套系统里，不同租户的同名用户是两个人，跨租户的访问直接拒绝。</li><li><strong>哪个员工</strong>：租户内的员工标识。登记时按稳定员工标识认人，多人、多窗口、换机重复打开都沿用同一条登记，不会因为换了设备就变成另一个人。</li></ol>
+<p>三要素缺一不可：名字只在界面上显示，系统认人认的是这三项。排障时逐项核对——签发地址对不对、租户对不对、员工标识对不对——哪一项变了，问题大概率就在哪一项。</p>
+<h2>认领问题不是权限问题</h2>
+<p>这件事容易和权限问题混淆，但两者查的方向完全不同。</p>
+<p>权限问题是&quot;你能干什么&quot;：菜单给了权限，接口还返回拒绝，那是权限映射表没跟上新增的接口，查的是授权关系。认领问题是&quot;你是谁&quot;：名字对得上，系统却不认你，查的是身份本身。</p>
+<p>分不清这两类问题，排障就会走错路：认领失败时去加权限，加多少都没用，因为系统从一开始就没认出你这个人。先分清是认领还是授权，再决定查哪张表。</p>
+<h2>修复的三条纪律</h2>
+<p>这次修复本身也有三条值得单独记的纪律：</p>
+<ol><li><strong>先备份，再改所有者</strong>：旧台账是唯一能证明&quot;原来是谁&quot;的证据。改之前备份，改错了还能回来；直接改，改错了连回头的路都没有。</li><li><strong>两项都匹配才改</strong>：只在租户与员工标识同时匹配时才更新所有者。只凭名字相同就改，等于把别人的台账改到自己名下。</li><li><strong>一台的结论不推广到全部</strong>：修复只在本机生效，其他机器的安装状态要分别核实。&quot;本机已验证&quot;写进结论时，要写清验证范围，别让一台的结果替所有机器背书。</li></ol>
+<h2>小结</h2>
+<p>系统认不出你的时候，先别急着重建、重装、重新登记。先核对身份的三要素：谁签发的、哪个租户、哪个员工。名字相同不等于身份相同，签发方一变，旧记录就可能失效。核对清楚再修，修的时候先备份，修完写清验证范围。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "系统认不出你，先核对身份的三要素", "en": "When the System Doesn't Recognize You, Check the Three Identity Facts"}, "body": {"zh": "<p>结论先说：本地台账打不开，页面提示台账所有者与当前用户同名。名字没错，错的是名字之外的三样东西：身份是谁签发的、属于哪个租户、对应哪个员工。一次域名迁移改了第一项，旧台账还写着旧地址，系统就认不出主人了。排障时先逐项核对这三要素，再谈修复；修的时候先备份再改所有者，改完只算修好一台。</p>\n<h2>发生了什么</h2>\n<p>一份保存在本机的台账，某天打不开了。页面提示台账所有者与当前用户同名：名字对得上，系统却不放行。</p>\n<p>核对后发现，身份服务的签发地址前不久从旧域名迁到了新平台。台账里记的所有者，仍是按旧地址签发的那个身份。名字相同，签发方不同，系统判定为两个人。同一套系统里，未登记的访问和跨租户的访问本来就会被直接拒绝，所以&quot;打不开&quot;本身不稀奇，稀奇的是名字明明对得上。</p>\n<p>修复办法是：在租户与员工标识都匹配的前提下，先给旧台账做备份，再把所有者更新为新地址下的身份。本机验证过，备份后业务字段完整。需要注意的是，这次修复只改了本机的安装状态，其他机器上的台账要分别核实：一台修好了，不等于全部修好了。</p>\n<h2>身份由三要素组成</h2>\n<p>一个人能被系统认出来，靠的不是名字，而是三样东西合在一起：</p>\n<ol><li><strong>谁签发的</strong>：身份由哪个服务签发，签发地址就是它的落款。域名一迁，落款就变了，旧记录上的落款随之失效。</li><li><strong>哪个租户</strong>：租户是隔离边界。同一套系统里，不同租户的同名用户是两个人，跨租户的访问直接拒绝。</li><li><strong>哪个员工</strong>：租户内的员工标识。登记时按稳定员工标识认人，多人、多窗口、换机重复打开都沿用同一条登记，不会因为换了设备就变成另一个人。</li></ol>\n<p>三要素缺一不可：名字只在界面上显示，系统认人认的是这三项。排障时逐项核对——签发地址对不对、租户对不对、员工标识对不对——哪一项变了，问题大概率就在哪一项。</p>\n<h2>认领问题不是权限问题</h2>\n<p>这件事容易和权限问题混淆，但两者查的方向完全不同。</p>\n<p>权限问题是&quot;你能干什么&quot;：菜单给了权限，接口还返回拒绝，那是权限映射表没跟上新增的接口，查的是授权关系。认领问题是&quot;你是谁&quot;：名字对得上，系统却不认你，查的是身份本身。</p>\n<p>分不清这两类问题，排障就会走错路：认领失败时去加权限，加多少都没用，因为系统从一开始就没认出你这个人。先分清是认领还是授权，再决定查哪张表。</p>\n<h2>修复的三条纪律</h2>\n<p>这次修复本身也有三条值得单独记的纪律：</p>\n<ol><li><strong>先备份，再改所有者</strong>：旧台账是唯一能证明&quot;原来是谁&quot;的证据。改之前备份，改错了还能回来；直接改，改错了连回头的路都没有。</li><li><strong>两项都匹配才改</strong>：只在租户与员工标识同时匹配时才更新所有者。只凭名字相同就改，等于把别人的台账改到自己名下。</li><li><strong>一台的结论不推广到全部</strong>：修复只在本机生效，其他机器的安装状态要分别核实。&quot;本机已验证&quot;写进结论时，要写清验证范围，别让一台的结果替所有机器背书。</li></ol>\n<h2>小结</h2>\n<p>系统认不出你的时候，先别急着重建、重装、重新登记。先核对身份的三要素：谁签发的、哪个租户、哪个员工。名字相同不等于身份相同，签发方一变，旧记录就可能失效。核对清楚再修，修的时候先备份，修完写清验证范围。</p>", "en": "<blockquote>Column: Lab Log ｜ Collection: Engineering ｜ Source: Local ledger identity-claim troubleshooting notes (2026-12-07, desensitized) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: a local ledger wouldn&#x27;t open, and the page said the ledger owner and the current user had the same name. The name was right. What was wrong were the three things behind the name: who issued the identity, which tenant it belongs to, and which employee it maps to. A domain migration had changed the first one, the old ledger still recorded the old issuer address, and the system no longer recognized its owner. When troubleshooting, check these three facts one by one before talking about a fix; when fixing, back up first and then update the owner, and a fix on one machine only counts as one machine fixed.</p>\n<h2>What happened</h2>\n<p>A ledger stored on a local machine stopped opening one day. The page said the ledger owner and the current user had the same name: the names matched, but the system wouldn&#x27;t let the user in.</p>\n<p>Checking further showed that the identity service&#x27;s issuer address had recently moved from an old domain to a new platform. The owner recorded in the ledger was still the identity as issued under the old address. Same name, different issuer — the system judged them to be two different people. In this system, unregistered access and cross-tenant access are refused outright anyway, so &quot;won&#x27;t open&quot; is not surprising by itself — what was surprising was that the name matched and it still wouldn&#x27;t open.</p>\n<p>The fix was: with the tenant and the employee identifier both matching, back up the old ledger first, then update the owner to the identity under the new address. Verified on this machine, the business fields stayed intact after the backup. One caveat: this fix only changed the installation state on this machine. Ledgers on other machines need to be verified separately — one machine fixed does not mean all of them are fixed.</p>\n<h2>Identity is made of three facts</h2>\n<p>For a system to recognize a person, it doesn&#x27;t rely on the name. It relies on three things together:</p>\n<ol><li><strong>Who issued it</strong>: the service that issued the identity, with the issuer address as its signature. Move the domain and the signature changes, and the old record&#x27;s signature stops being valid.</li><li><strong>Which tenant</strong>: the tenant is the isolation boundary. In the same system, two same-named users in different tenants are two different people, and cross-tenant access is refused outright.</li><li><strong>Which employee</strong>: the employee identifier inside the tenant. Registration recognizes people by a stable employee identifier, so multiple people, multiple windows, and reopening on a different machine all reuse the same registration — switching devices doesn&#x27;t turn you into someone else.</li></ol>\n<p>All three are required: the name only shows up in the interface; the system recognizes people by these three facts. When troubleshooting, check them one by one — is the issuer address right, is the tenant right, is the employee identifier right — and whichever one changed is most likely where the problem sits.</p>\n<h2>A recognition problem is not a permission problem</h2>\n<p>This is easy to confuse with a permission problem, but the two point in completely different directions.</p>\n<p>A permission problem is about &quot;what can you do&quot;: the menu grants access but the API still returns a rejection, because the permission map didn&#x27;t keep up with a new route — what you check is the authorization relationship. A recognition problem is about &quot;who are you&quot;: the name matches but the system doesn&#x27;t recognize you — what you check is the identity itself.</p>\n<p>Mix the two up and troubleshooting goes down the wrong road: adding permissions to a recognition failure achieves nothing, because the system never recognized you as a person in the first place. Tell recognition apart from authorization first, then decide which table to check.</p>\n<h2>Three rules for the fix</h2>\n<p>The fix itself carries three rules worth recording separately:</p>\n<ol><li><strong>Back up before changing the owner</strong>: the old ledger is the only proof of &quot;who it used to be&quot;. Back up before changing, and a mistake can be undone; change it directly, and a mistake leaves no way back.</li><li><strong>Change only when both facts match</strong>: update the owner only when the tenant and the employee identifier both match. Changing it on a matching name alone is the same as handing someone else&#x27;s ledger to yourself.</li><li><strong>Don&#x27;t generalize one machine&#x27;s result</strong>: the fix only took effect on this machine; the installation state on other machines must be verified separately. When &quot;verified on this machine&quot; goes into a conclusion, state the scope of the verification — don&#x27;t let one machine&#x27;s result speak for all of them.</li></ol>\n<h2>In short</h2>\n<p>When the system doesn&#x27;t recognize you, don&#x27;t rush to rebuild, reinstall, or re-register. Check the three identity facts first: who issued it, which tenant, which employee. The same name is not the same identity, and when the issuer changes, old records can stop being valid. Get the facts straight before fixing, back up before changing, and state the verification scope when you&#x27;re done.</p>"}, "prev": {"url": "/writing/92-kb-volume-guardrails", "t": {"zh": "知识库长大了，先给体量设红线", "en": "When the Knowledge Base Grows Up, Cap Its Size First"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
