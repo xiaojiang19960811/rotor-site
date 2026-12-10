@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>同一版本号，两个产物：先对提交号</title>
+    <link>https://www.rotor1996.top/writing/98-same-version-two-binaries</link>
+    <guid>https://www.rotor1996.top/writing/98-same-version-two-binaries</guid>
+    <pubDate>Fri, 11 Dec 2026 00:00:00 GMT</pubDate>
+    <description>双端共用一个版本标签，构建前先核对远端标签解析到的提交号与发布分支一致，产物里再留一份提交号备查；版本号相同不等于来源相同。</description>
+  </item>
+  <item>
     <title>系统认不出你，先核对身份的三要素</title>
     <link>https://www.rotor1996.top/writing/97-identity-three-checks</link>
     <guid>https://www.rotor1996.top/writing/97-identity-three-checks</guid>
