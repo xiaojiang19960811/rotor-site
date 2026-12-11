@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>召回率先量再调：一次知识库评测基线</title>
+    <link>https://www.rotor1996.top/writing/99-recall-baseline-before-tuning</link>
+    <guid>https://www.rotor1996.top/writing/99-recall-baseline-before-tuning</guid>
+    <pubDate>Sat, 12 Dec 2026 00:00:00 GMT</pubDate>
+    <description>19 道带标准证据的题首轮实测：Recall@1 为 55.3%，Recall@5 为 73.7%；标准证据定位到切片、等价来源合并成证据组、执行错误单列，先量出基线再谈调参。</description>
+  </item>
+  <item>
     <title>同一版本号，两个产物：先对提交号</title>
     <link>https://www.rotor1996.top/writing/98-same-version-two-binaries</link>
     <guid>https://www.rotor1996.top/writing/98-same-version-two-binaries</guid>
