@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>轮询别顺手换票：一次 429 的复盘</title>
+    <link>https://www.rotor1996.top/writing/100-polling-should-not-reissue-tickets</link>
+    <guid>https://www.rotor1996.top/writing/100-polling-should-not-reissue-tickets</guid>
+    <pubDate>Sun, 13 Dec 2026 00:00:00 GMT</pubDate>
+    <description>同步到第 4 篇返回 429，失败的不是写入是等待：轮询刷新授权快照的标志漏进了票据缓存，每轮轮询都重新换票，20 次/5 分钟的额度被等待吃掉；校验照旧、票据复用、并发合并、被拒才续签。</description>
+  </item>
+  <item>
     <title>召回率先量再调：一次知识库评测基线</title>
     <link>https://www.rotor1996.top/writing/99-recall-baseline-before-tuning</link>
     <guid>https://www.rotor1996.top/writing/99-recall-baseline-before-tuning</guid>
