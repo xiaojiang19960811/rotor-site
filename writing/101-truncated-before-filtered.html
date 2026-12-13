@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>先截断再筛选，翻到末页也看不见 — rotor</title>
+<meta name="description" content="中间层最多扫描 1000 条才筛选、插件最多加载 500 条就建目录：总数只统计截断后的子集，证明不了完整，操作范围也跟着一起错。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/101-truncated-before-filtered">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "先截断再筛选，翻到末页也看不见", "description": "中间层最多扫描 1000 条才筛选、插件最多加载 500 条就建目录：总数只统计截断后的子集，证明不了完整，操作范围也跟着一起错。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-14", "mainEntityOfPage": "https://www.rotor1996.top/writing/101-truncated-before-filtered"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>先截断再筛选，翻到末页也看不见</h1><p>结论先说：列表翻到末页还找不到文档，不等于文档丢了。2026-12-13 排查企业知识库的旧版文档列表时，发现两层各自先截断、再筛选：中间层最多扫描 1000 条才开始过滤，桌面插件最多加载 500 条就建目录。排在截断线之后的文档不是被删了，是从一开始就没进过候选集。分页器显示的总数再小，也证明不了列表完整。</p>
+<h2>现场：两处截断，叠在一起</h2>
+<p>第一处在中间层。它向知识库引擎逐页拉文档，每页请求 200 条，最多拉 5 页，也就是最多扫描 1000 条；去重之后，才按类型、状态、关键词筛选、排序，再分页返回。问题在顺序：筛选发生在截断之后。假如唯一匹配关键词的文档排在第 1001 条，接口返回的总数可以很小，甚至是 0，看起来像「没有这篇」，实际上是「没扫到那一篇」。</p>
+<p>第二处在桌面插件。它按类型请求文档，每页 100 条，含首页最多 5 页，用合并后的至多 500 条构建目录树，再按目录过滤、本地翻页。分页器取的是过滤后数组的长度，所以页数和总数都自洽，界面上没有任何异常信号。只在第 501 条之后出现的目录，整棵子树都不会出现在目录树里。</p>
+<p>两层叠加时更难查：用户看到的是插件的 500 条上限，中间层还有自己的 1000 条上限。只修一层，另一层照样截断；只看一层的总数，也推不出另一层漏了什么。排查时要分别核对上游记录、接口总数和界面总数，三者对齐了才能谈完整。</p>
+<p>这和<a href="/writing/78-page-count-is-not-total">第 78 篇《左侧显示 50，实际有 106：别把当页条数当总数》</a>是近亲但不是同一件事：那次是把当页条数误当总数，这次是总数本身只统计了截断后的子集，口径从源头就是错的。</p>
+<h2>危害：不只是看不见</h2>
+<p>看不见只是表面。旧版的目录树、路径选项和面包屑都依赖已加载的文档集合，漏加载就漏目录。更危险的是操作范围也依赖同一集合：</p>
+<ol><li>目录删除的确认数按已加载集合算，实际要删的可能更多。</li><li>同步来源提示只覆盖看得见的文档，末页的同步文档不在提示里。</li><li>库徽标的总数与列表总数比较时，还要先对齐权限、类型和目录范围，否则比的是两个不同口径。</li></ol>
+<p>也就是说，截断不只影响展示，还影响「我以为我在操作什么」。确认弹窗里的数字如果来自截断后的子集，用户确认的范围和系统执行的范围就不是一回事。无法确认完整范围时，正确做法是阻止误操作，而不是照常执行。</p>
+<h2>回归检查：把边界钉在截断线上</h2>
+<p>这类问题用小样本测不出来。排查当天跑的 7 项测试全部通过，样本只有 18 条分页数据和 4 条目录数据，离 500 和 1000 的截断线都很远。改造待验收，回归检查已经列好，核心是把数据量钉在边界两侧：</p>
+<ol><li>用固定顺序的 499、500、501 和 999、1000、1001 条数据核对跨页编号无漏项、无重复。</li><li>把唯一子目录和唯一匹配项分别放在第 501 条和第 1001 条，验证它们仍然可见。</li><li>模拟上游实际页长小于请求量但仍有后续页、重复页和中途失败，检查系统会不会误报「已完整加载」。</li><li>目录计数做守恒校验：全部数量应等于根目录直属数加各层目录直属数之和，父目录递归数不能重复累加。</li><li>整目录操作只用模拟数据验证：让同步文档只出现在末页，核对提示、确认数和目标范围。</li></ol>
+<p>第 3 条容易被漏掉：提前停止条件（本页无新增、少于请求量、累计达到上游总数）本身合理，但上游少给一页不等于没有下一页。把「这一页不满」当成「已经拉完」，是另一种静默截断。</p>
+<h2>小结</h2>
+<p>分页的正确顺序是先筛选、再分页；先截断再筛选，等于先决定谁有资格被看见。总数、页数、目录树只要来自截断后的子集，就只能证明子集内部自洽，证明不了完整。列表不可见不能证明原文丢失，先查截断线画在哪一层。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "先截断再筛选，翻到末页也看不见", "en": "Truncated Before Filtered: The Last Page Still Hides Documents"}, "body": {"zh": "<p>结论先说：列表翻到末页还找不到文档，不等于文档丢了。2026-12-13 排查企业知识库的旧版文档列表时，发现两层各自先截断、再筛选：中间层最多扫描 1000 条才开始过滤，桌面插件最多加载 500 条就建目录。排在截断线之后的文档不是被删了，是从一开始就没进过候选集。分页器显示的总数再小，也证明不了列表完整。</p>\n<h2>现场：两处截断，叠在一起</h2>\n<p>第一处在中间层。它向知识库引擎逐页拉文档，每页请求 200 条，最多拉 5 页，也就是最多扫描 1000 条；去重之后，才按类型、状态、关键词筛选、排序，再分页返回。问题在顺序：筛选发生在截断之后。假如唯一匹配关键词的文档排在第 1001 条，接口返回的总数可以很小，甚至是 0，看起来像「没有这篇」，实际上是「没扫到那一篇」。</p>\n<p>第二处在桌面插件。它按类型请求文档，每页 100 条，含首页最多 5 页，用合并后的至多 500 条构建目录树，再按目录过滤、本地翻页。分页器取的是过滤后数组的长度，所以页数和总数都自洽，界面上没有任何异常信号。只在第 501 条之后出现的目录，整棵子树都不会出现在目录树里。</p>\n<p>两层叠加时更难查：用户看到的是插件的 500 条上限，中间层还有自己的 1000 条上限。只修一层，另一层照样截断；只看一层的总数，也推不出另一层漏了什么。排查时要分别核对上游记录、接口总数和界面总数，三者对齐了才能谈完整。</p>\n<p>这和<a href=\"/writing/78-page-count-is-not-total\">第 78 篇《左侧显示 50，实际有 106：别把当页条数当总数》</a>是近亲但不是同一件事：那次是把当页条数误当总数，这次是总数本身只统计了截断后的子集，口径从源头就是错的。</p>\n<h2>危害：不只是看不见</h2>\n<p>看不见只是表面。旧版的目录树、路径选项和面包屑都依赖已加载的文档集合，漏加载就漏目录。更危险的是操作范围也依赖同一集合：</p>\n<ol><li>目录删除的确认数按已加载集合算，实际要删的可能更多。</li><li>同步来源提示只覆盖看得见的文档，末页的同步文档不在提示里。</li><li>库徽标的总数与列表总数比较时，还要先对齐权限、类型和目录范围，否则比的是两个不同口径。</li></ol>\n<p>也就是说，截断不只影响展示，还影响「我以为我在操作什么」。确认弹窗里的数字如果来自截断后的子集，用户确认的范围和系统执行的范围就不是一回事。无法确认完整范围时，正确做法是阻止误操作，而不是照常执行。</p>\n<h2>回归检查：把边界钉在截断线上</h2>\n<p>这类问题用小样本测不出来。排查当天跑的 7 项测试全部通过，样本只有 18 条分页数据和 4 条目录数据，离 500 和 1000 的截断线都很远。改造待验收，回归检查已经列好，核心是把数据量钉在边界两侧：</p>\n<ol><li>用固定顺序的 499、500、501 和 999、1000、1001 条数据核对跨页编号无漏项、无重复。</li><li>把唯一子目录和唯一匹配项分别放在第 501 条和第 1001 条，验证它们仍然可见。</li><li>模拟上游实际页长小于请求量但仍有后续页、重复页和中途失败，检查系统会不会误报「已完整加载」。</li><li>目录计数做守恒校验：全部数量应等于根目录直属数加各层目录直属数之和，父目录递归数不能重复累加。</li><li>整目录操作只用模拟数据验证：让同步文档只出现在末页，核对提示、确认数和目标范围。</li></ol>\n<p>第 3 条容易被漏掉：提前停止条件（本页无新增、少于请求量、累计达到上游总数）本身合理，但上游少给一页不等于没有下一页。把「这一页不满」当成「已经拉完」，是另一种静默截断。</p>\n<h2>小结</h2>\n<p>分页的正确顺序是先筛选、再分页；先截断再筛选，等于先决定谁有资格被看见。总数、页数、目录树只要来自截断后的子集，就只能证明子集内部自洽，证明不了完整。列表不可见不能证明原文丢失，先查截断线画在哪一层。</p>", "en": "<blockquote>Column: Lab Log | Collection: Engineering | Source: Enterprise knowledge-base document-list pagination truncation investigation (2026-12-13, desensitized) | Status: Drafted, coming soon</blockquote>\n<p>The conclusion first: reaching the last page without finding a document does not mean the document is gone. On 2026-12-13, investigating the old document list of an enterprise knowledge base turned up two layers that each truncated first and filtered second: the middle layer scanned at most 1,000 records before filtering, and the desktop plugin loaded at most 500 before building the folder tree. Documents beyond the truncation line were not deleted; they never entered the candidate set. However small the paginator&#x27;s total looks, it cannot prove the list is complete.</p>\n<h2>The scene: two truncations, stacked</h2>\n<p>The first sat in the middle layer. It pulled documents from the knowledge-base engine page by page, requesting 200 per page for at most 5 pages — a scan of at most 1,000 records. Only after deduplication did it filter by type, status, and keyword, sort, and paginate the result. The problem is the order: filtering happened after truncation. If the only document matching a keyword sat at position 1,001, the returned total could be tiny, even zero, looking like &quot;no such document&quot; when the truth was &quot;never scanned that far.&quot;</p>\n<p>The second sat in the desktop plugin. It requested documents by type, 100 per page for at most 5 pages including the first, built the folder tree from the merged set of at most 500, then filtered by folder and paginated locally. The paginator took its length from the filtered array, so page count and total were internally consistent and the UI showed no anomaly at all. A folder appearing only after record 501 lost its whole subtree from the tree.</p>\n<p>Stacked, the two are harder to trace: the user sees the plugin&#x27;s 500 cap while the middle layer keeps its own 1,000 cap. Fixing one layer leaves the other truncating; reading one layer&#x27;s total says nothing about what the other dropped. Investigation has to reconcile upstream records, API totals, and UI totals separately before completeness means anything.</p>\n<p>This is a close relative of <a href=\"/writing/78-page-count-is-not-total\">No. 78, &quot;50 on the Left, 106 in Reality: A Page Count Is Not a Total&quot;</a>, but not the same thing: that time a page count was mistaken for a total; this time the total itself counted only the truncated subset, so the definition was wrong at the source.</p>\n<h2>The harm: not just invisibility</h2>\n<p>Invisibility is the surface. The old folder tree, path options, and breadcrumbs all depended on the loaded document set, so unloaded meant unlisted folders. Worse, operation scope depended on the same set:</p>\n<ol><li>The delete-folder confirmation count came from the loaded set; the real deletion could cover more.</li><li>Sync-source prompts covered only visible documents; a synced document on the last page was absent from the prompt.</li><li>Comparing the library badge total with the list total first requires aligning permission, type, and folder scope, or the comparison mixes two definitions.</li></ol>\n<p>Truncation therefore affects not only display but &quot;what I think I am operating on.&quot; If the number in a confirmation dialog comes from a truncated subset, the scope the user confirms is not the scope the system executes. When the full scope cannot be confirmed, the right move is to block the risky operation, not to proceed as usual.</p>\n<h2>Regression checks: pin the boundary on the truncation line</h2>\n<p>Small samples cannot catch this. The 7 tests run on the day of the investigation all passed, with samples of 18 pagination records and 4 folder records — far from the 500 and 1,000 lines. The rework is still awaiting acceptance, and the regression checks are already listed, centered on pinning data volume to both sides of each boundary:</p>\n<ol><li>With fixed-order datasets of 499, 500, 501 and 999, 1,000, 1,001 records, verify cross-page IDs have no gaps and no duplicates.</li><li>Place the only subfolder and the only matching item at positions 501 and 1,001 respectively, and verify both remain visible.</li><li>Simulate an upstream page shorter than requested while more pages remain, duplicate pages, and mid-stream failure; check the system does not falsely report &quot;fully loaded.&quot;</li><li>Check folder counts for conservation: the total should equal root-level direct count plus each level&#x27;s direct count, with parent recursive counts never double-added.</li><li>Verify whole-folder operations with simulated data only: put a synced document solely on the last page and check the prompt, the confirmation count, and the target scope.</li></ol>\n<p>Item 3 is the easy one to miss: the early-stop conditions (no new items on a page, fewer than requested, cumulative count reaching the upstream total) are reasonable in themselves, but a short page does not mean there is no next page. Treating &quot;this page was not full&quot; as &quot;loading is complete&quot; is another form of silent truncation.</p>\n<h2>Summary</h2>\n<p>Pagination should filter first and paginate second; truncating before filtering means deciding in advance who is allowed to be seen. Totals, page counts, and folder trees derived from a truncated subset prove only that the subset is self-consistent, never that it is complete. An invisible list entry cannot prove the original is lost — first find which layer drew the truncation line.</p>"}, "prev": {"url": "/writing/100-polling-should-not-reissue-tickets", "t": {"zh": "轮询别顺手换票：一次 429 的复盘", "en": "Polling Should Not Reissue Tickets: A 429, Traced"}}, "next": {"url": "/writing/11-ai-codes-humans-judge", "t": {"zh": "AI 写代码越快，人越要负责判断", "en": "The Faster AI Codes, the More Humans Must Judge"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

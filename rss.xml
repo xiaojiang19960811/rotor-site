@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>先截断再筛选，翻到末页也看不见</title>
+    <link>https://www.rotor1996.top/writing/101-truncated-before-filtered</link>
+    <guid>https://www.rotor1996.top/writing/101-truncated-before-filtered</guid>
+    <pubDate>Mon, 14 Dec 2026 00:00:00 GMT</pubDate>
+    <description>中间层最多扫描 1000 条才筛选、插件最多加载 500 条就建目录：总数只统计截断后的子集，证明不了完整，操作范围也跟着一起错。</description>
+  </item>
+  <item>
     <title>轮询别顺手换票：一次 429 的复盘</title>
     <link>https://www.rotor1996.top/writing/100-polling-should-not-reissue-tickets</link>
     <guid>https://www.rotor1996.top/writing/100-polling-should-not-reissue-tickets</guid>
