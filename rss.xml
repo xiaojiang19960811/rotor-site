@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>一个问题只该有一个会话主人</title>
+    <link>https://www.rotor1996.top/writing/102-one-question-one-session-owner</link>
+    <guid>https://www.rotor1996.top/writing/102-one-question-one-session-owner</guid>
+    <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+    <description>插件内问答已经写出来了，还是决定不用：提问只做入口、会话归宿主、选库范围绑会话不绑全局，避免维护两套问答界面。</description>
+  </item>
+  <item>
     <title>先截断再筛选，翻到末页也看不见</title>
     <link>https://www.rotor1996.top/writing/101-truncated-before-filtered</link>
     <guid>https://www.rotor1996.top/writing/101-truncated-before-filtered</guid>
