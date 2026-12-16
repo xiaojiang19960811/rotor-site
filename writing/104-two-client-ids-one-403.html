@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>两个都叫 client，403 就出在这里 — rotor</title>
+<meta name="description" content="单库管理 403 不是没权限，是网关委托代码与生产允许名单对不上：委托代码与换票标识都叫 client 却不是一回事，逐库复核与显式拒绝保留，未知显示 —、真空才显示 0。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/104-two-client-ids-one-403">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "两个都叫 client，403 就出在这里", "description": "单库管理 403 不是没权限，是网关委托代码与生产允许名单对不上：委托代码与换票标识都叫 client 却不是一回事，逐库复核与显式拒绝保留，未知显示 —、真空才显示 0。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-17", "mainEntityOfPage": "https://www.rotor1996.top/writing/104-two-client-ids-one-403"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>两个都叫 client，403 就出在这里</h1><p>结论先说：权限系统里最危险的不是没有标识，而是两个不同的标识长得太像。2026-12-13 企业知识库的单库管理返回 403，根源是网关的默认委托代码与生产允许名单不一致：网关那项配置对应的是身份系统里的委托代码，而接口换票用的是另一个独立的 OAuth 客户端标识。名字都带 client，指的是两件事。把其中一个填进另一个的位置，系统不会报错说「填错了」，只会安静地拒绝。</p>
+<h2>现场：能进列表，进不了单库管理</h2>
+<p>这次故障的形状很典型：整体链路是通的，卡住的只有单库管理这一段。修复记录里留下的判断只有三句：</p>
+<ol><li>403 源于网关默认委托代码与生产允许名单不一致。</li><li>网关的委托代码配置对应身份系统的 clientCode。</li><li>接口换票使用独立的 OAuth clientId。</li></ol>
+<p>三句话拼起来，问题就不在「有没有权限」，而在「拿什么证明权限」。委托代码回答的是「谁被允许代表别人管理」，换票标识回答的是「哪个应用在请求票据」。前者进允许名单，后者进换票请求。两者在配置界面里相邻、命名相近、值都是字符串，填反或填串时没有任何一层会提醒：格式合法，类型合法，只是语义错了。这和<a href="/writing/97-identity-three-checks">第 97 篇《系统认不出你，先核对身份的三要素》</a>是同一类问题：身份判断失败时，先逐项核对要素，而不是先怀疑权限本身。</p>
+<h2>为什么这类错误只表现为 403</h2>
+<p>标识填串不会产生配置错误，只会产生授权失败，原因在于每一层都只验自己那一段：</p>
+<table><thead><tr><th>层</th><th>验的是什么</th><th>填串时的表现</th></tr></thead><tbody><tr><td>换票</td><td>应用标识是否合法</td><td>合法，票据照常签发</td></tr><tr><td>允许名单</td><td>委托代码是否在名单内</td><td>不在，返回 403</td></tr><tr><td>单库复核</td><td>对这个库是否有管理权</td><td>走不到，或同样拒绝</td></tr></tbody></table>
+<p>于是排障时最容易走错方向：看到 403，第一反应是去查用户的角色和授权记录，查一圈都正常，再去怀疑缓存和同步延迟。真正该查的是「这次请求带出去的到底是哪个标识，它和名单里登记的是不是同一种东西」。<a href="/writing/80-rbac-mapping-drift-403">第 80 篇《菜单权限给了，接口还是 403》</a>里 403 出在路由与权限映射表两份事实来源没同步；这次 403 出在两个标识同名不同物。两次的共同点是：403 只是症状，病灶都在「两份东西被当成一份」。</p>
+<h2>修复的取舍：保留逐库复核，保留显式拒绝</h2>
+<p>修复记录里还有一句容易被跳过：保留逐库复核及显式拒绝。也就是说，修法不是把允许名单放宽，也不是给网关开一个绕过单库检查的后门，而是把委托代码对齐到名单，同时让每一库的管理操作仍然逐个复核、不通过就明确拒绝。</p>
+<p>这个取舍值得单独说。故障压力下最省事的修法是放宽：名单先全放行，功能先恢复，细化以后再说。但委托管理恰恰是权限最敏感的一段，能代表别人操作单个知识库的通道一旦放宽，事后很难再收紧，因为没人知道放宽期间谁用过。显式拒绝的价值也在这里：拒绝要发生在明处、带得出原因，而不是靠「查不到就默认放行」把问题藏起来。宁可让错误配置继续 403，也不要让它悄悄变成全通。</p>
+<h2>顺带修掉的另一个混淆：未知不等于 0</h2>
+<p>同一次修复还定了一条显示规则：文档总数不可用时显示「—」，真实空库才显示 0。这和标识混淆是同一种病：两个不同的状态共用一个表示。总数查不到和总数为零，对使用者是完全不同的信息：前者是系统还没拿到数，后者是库里确实没文档。都显示 0，使用者会把故障当成空库，甚至据此做删除、重建之类的决定。</p>
+<p>规则本身很小，原则不小：凡是「没有数据」和「数据为零」要分开，凡是「查不到」和「不存在」要分开。界面上多一个占位符，排障时少一轮误判。</p>
+<h2>验收边界：验证到哪一步，就说到哪一步</h2>
+<p>这次修复的验证记录写得很克制：北京时间 01:25 公网版本与提交一致，健康检查及详情资源返回 200；登录后的目录与真实调用统计待验收。也就是说，部署一致性和基础可用性已验证，登录态下的完整管理链路还没有走完验收。结论的适用范围就停在这里，不多 claim 一步。这也是这类修复该有的收尾：403 的根源找到了、代码对齐了、版本对上了，但「用户实际能管了」要等登录后实测才能说。</p>
+<h2>判断标准：给标识验明正身</h2>
+<p>遇到委托、换票、允许名单参与的 403，先回答四个问题：</p>
+<ol><li>这次请求带的是哪种标识。它是委托代码，还是应用的换票标识，名字相近不算数。</li><li>名单里登记的是哪种标识。两边是不是同一种东西，逐字对过没有。</li><li>拒绝发生在哪一层。换票层、名单层、单库复核层，哪一层拒的，病灶就在哪一层附近。</li><li>修法有没有放宽边界。逐库复核和显式拒绝保留了没有，恢复功能不等于拆除门禁。</li></ol>
+<h2>小结</h2>
+<p>两个标识都叫 client，不代表它们能互相顶替。权限排障先验明每个标识的身份，再谈授权；未知和零分开显示，拒绝和放行分开处理，系统才不会用安静的 403 替你把错误藏起来。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "两个都叫 client，403 就出在这里", "en": "Two Identifiers Called \"client\", One 403"}, "body": {"zh": "<p>结论先说：权限系统里最危险的不是没有标识，而是两个不同的标识长得太像。2026-12-13 企业知识库的单库管理返回 403，根源是网关的默认委托代码与生产允许名单不一致：网关那项配置对应的是身份系统里的委托代码，而接口换票用的是另一个独立的 OAuth 客户端标识。名字都带 client，指的是两件事。把其中一个填进另一个的位置，系统不会报错说「填错了」，只会安静地拒绝。</p>\n<h2>现场：能进列表，进不了单库管理</h2>\n<p>这次故障的形状很典型：整体链路是通的，卡住的只有单库管理这一段。修复记录里留下的判断只有三句：</p>\n<ol><li>403 源于网关默认委托代码与生产允许名单不一致。</li><li>网关的委托代码配置对应身份系统的 clientCode。</li><li>接口换票使用独立的 OAuth clientId。</li></ol>\n<p>三句话拼起来，问题就不在「有没有权限」，而在「拿什么证明权限」。委托代码回答的是「谁被允许代表别人管理」，换票标识回答的是「哪个应用在请求票据」。前者进允许名单，后者进换票请求。两者在配置界面里相邻、命名相近、值都是字符串，填反或填串时没有任何一层会提醒：格式合法，类型合法，只是语义错了。这和<a href=\"/writing/97-identity-three-checks\">第 97 篇《系统认不出你，先核对身份的三要素》</a>是同一类问题：身份判断失败时，先逐项核对要素，而不是先怀疑权限本身。</p>\n<h2>为什么这类错误只表现为 403</h2>\n<p>标识填串不会产生配置错误，只会产生授权失败，原因在于每一层都只验自己那一段：</p>\n<table><thead><tr><th>层</th><th>验的是什么</th><th>填串时的表现</th></tr></thead><tbody><tr><td>换票</td><td>应用标识是否合法</td><td>合法，票据照常签发</td></tr><tr><td>允许名单</td><td>委托代码是否在名单内</td><td>不在，返回 403</td></tr><tr><td>单库复核</td><td>对这个库是否有管理权</td><td>走不到，或同样拒绝</td></tr></tbody></table>\n<p>于是排障时最容易走错方向：看到 403，第一反应是去查用户的角色和授权记录，查一圈都正常，再去怀疑缓存和同步延迟。真正该查的是「这次请求带出去的到底是哪个标识，它和名单里登记的是不是同一种东西」。<a href=\"/writing/80-rbac-mapping-drift-403\">第 80 篇《菜单权限给了，接口还是 403》</a>里 403 出在路由与权限映射表两份事实来源没同步；这次 403 出在两个标识同名不同物。两次的共同点是：403 只是症状，病灶都在「两份东西被当成一份」。</p>\n<h2>修复的取舍：保留逐库复核，保留显式拒绝</h2>\n<p>修复记录里还有一句容易被跳过：保留逐库复核及显式拒绝。也就是说，修法不是把允许名单放宽，也不是给网关开一个绕过单库检查的后门，而是把委托代码对齐到名单，同时让每一库的管理操作仍然逐个复核、不通过就明确拒绝。</p>\n<p>这个取舍值得单独说。故障压力下最省事的修法是放宽：名单先全放行，功能先恢复，细化以后再说。但委托管理恰恰是权限最敏感的一段，能代表别人操作单个知识库的通道一旦放宽，事后很难再收紧，因为没人知道放宽期间谁用过。显式拒绝的价值也在这里：拒绝要发生在明处、带得出原因，而不是靠「查不到就默认放行」把问题藏起来。宁可让错误配置继续 403，也不要让它悄悄变成全通。</p>\n<h2>顺带修掉的另一个混淆：未知不等于 0</h2>\n<p>同一次修复还定了一条显示规则：文档总数不可用时显示「—」，真实空库才显示 0。这和标识混淆是同一种病：两个不同的状态共用一个表示。总数查不到和总数为零，对使用者是完全不同的信息：前者是系统还没拿到数，后者是库里确实没文档。都显示 0，使用者会把故障当成空库，甚至据此做删除、重建之类的决定。</p>\n<p>规则本身很小，原则不小：凡是「没有数据」和「数据为零」要分开，凡是「查不到」和「不存在」要分开。界面上多一个占位符，排障时少一轮误判。</p>\n<h2>验收边界：验证到哪一步，就说到哪一步</h2>\n<p>这次修复的验证记录写得很克制：北京时间 01:25 公网版本与提交一致，健康检查及详情资源返回 200；登录后的目录与真实调用统计待验收。也就是说，部署一致性和基础可用性已验证，登录态下的完整管理链路还没有走完验收。结论的适用范围就停在这里，不多 claim 一步。这也是这类修复该有的收尾：403 的根源找到了、代码对齐了、版本对上了，但「用户实际能管了」要等登录后实测才能说。</p>\n<h2>判断标准：给标识验明正身</h2>\n<p>遇到委托、换票、允许名单参与的 403，先回答四个问题：</p>\n<ol><li>这次请求带的是哪种标识。它是委托代码，还是应用的换票标识，名字相近不算数。</li><li>名单里登记的是哪种标识。两边是不是同一种东西，逐字对过没有。</li><li>拒绝发生在哪一层。换票层、名单层、单库复核层，哪一层拒的，病灶就在哪一层附近。</li><li>修法有没有放宽边界。逐库复核和显式拒绝保留了没有，恢复功能不等于拆除门禁。</li></ol>\n<h2>小结</h2>\n<p>两个标识都叫 client，不代表它们能互相顶替。权限排障先验明每个标识的身份，再谈授权；未知和零分开显示，拒绝和放行分开处理，系统才不会用安静的 403 替你把错误藏起来。</p>", "en": "<blockquote>Column: Experiment Log ｜ Collection: Engineering Tools ｜ Source: enterprise knowledge-base per-library management delegation fix (2026-12-13, desensitized) ｜ Status: drafted, coming soon</blockquote>\n<p>The conclusion first: the most dangerous thing in a permission system is not a missing identifier, but two different identifiers that look too alike. On 2026-12-13, per-library management in the enterprise knowledge base returned 403. The root cause was a mismatch between the gateway&#x27;s default delegation code and the production allowlist: that gateway setting corresponds to the delegation code in the identity system, while API token exchange uses a separate OAuth client identifier. Both names contain &quot;client&quot;; they are two different things. Put one where the other belongs and the system never says &quot;wrong value&quot; — it just quietly refuses.</p>\n<h2>The scene: the list opens, single-library management does not</h2>\n<p>The shape of this failure is typical: the overall chain worked, and only the per-library management segment was stuck. The fix record left exactly three judgments:</p>\n<ol><li>The 403 came from the gateway&#x27;s default delegation code not matching the production allowlist.</li><li>The gateway&#x27;s delegation-code setting corresponds to the identity system&#x27;s clientCode.</li><li>API token exchange uses an independent OAuth clientId.</li></ol>\n<p>Put together, the problem was not &quot;is there permission&quot; but &quot;what proves the permission&quot;. The delegation code answers &quot;who may manage on behalf of others&quot;; the token-exchange identifier answers &quot;which application is requesting a ticket&quot;. The first goes on the allowlist, the second goes in the exchange request. They sit next to each other in configuration, their names are similar, and both values are strings. Swap them or cross-fill them and no layer warns you: the format is valid, the type is valid, only the meaning is wrong. This is the same class of problem as <a href=\"/writing/97-identity-three-checks\">article 97, &quot;When the System Doesn&#x27;t Recognize You, Check the Three Identity Facts&quot;</a>: when an identity check fails, verify each element before doubting the permission itself.</p>\n<h2>Why this kind of error only shows up as 403</h2>\n<p>A crossed identifier produces no configuration error, only an authorization failure, because each layer validates only its own segment:</p>\n<table><thead><tr><th>Layer</th><th>What it checks</th><th>What a crossed value looks like</th></tr></thead><tbody><tr><td>Token exchange</td><td>Is the application identifier valid</td><td>Valid; the ticket is issued as usual</td></tr><tr><td>Allowlist</td><td>Is the delegation code on the list</td><td>It is not; 403</td></tr><tr><td>Per-library recheck</td><td>Is there management rights over this library</td><td>Never reached, or refused the same way</td></tr></tbody></table>\n<p>That makes troubleshooting easy to misdirect: seeing 403, the first instinct is to check the user&#x27;s roles and grant records, find them all normal, then suspect caching and sync delays. What actually needs checking is &quot;which identifier did this request carry out, and is it the same kind of thing as what the list has registered&quot;. In <a href=\"/writing/80-rbac-mapping-drift-403\">article 80, &quot;The Menu Granted Access. The API Still Said 403.&quot;</a>, the 403 came from routes and the permission map drifting apart as two sources of truth; this time it came from two identifiers sharing a name but not a meaning. The common point: 403 is only the symptom; the lesion is always &quot;two things treated as one&quot;.</p>\n<h2>The fix&#x27;s trade-off: keep per-library rechecks, keep explicit denial</h2>\n<p>One line in the fix record is easy to skip: per-library rechecks and explicit denial were kept. The fix was not to widen the allowlist, nor to open a bypass around per-library checks for the gateway, but to align the delegation code with the list while every library&#x27;s management operation still gets rechecked one by one, and refused explicitly when it fails.</p>\n<p>That trade-off deserves its own paragraph. Under incident pressure, the cheapest fix is to widen: let the whole list through, restore the feature, refine later. But delegated management is exactly the most sensitive segment; once a channel that can operate a single knowledge base on someone else&#x27;s behalf is widened, tightening it later is hard, because nobody knows who used it while it was open. Explicit denial matters for the same reason: refusal should happen in the open, with a reason attached, not be hidden behind &quot;not found, so let it through&quot;. Better a wrong configuration that keeps returning 403 than one that quietly becomes full access.</p>\n<h2>The other confusion fixed alongside: unknown is not zero</h2>\n<p>The same fix set a display rule: when the document total is unavailable, show &quot;—&quot;; only a genuinely empty library shows 0. This is the same disease as the identifier mix-up: two different states sharing one representation. &quot;Total not yet known&quot; and &quot;total is zero&quot; are completely different information for the user: the first means the system has not obtained the number, the second means the library really has no documents. Show 0 for both and users will mistake a failure for an empty library, and may even decide to delete or rebuild based on it.</p>\n<p>The rule is small; the principle is not: &quot;no data&quot; and &quot;data is zero&quot; must be separated, and so must &quot;cannot be found&quot; and &quot;does not exist&quot;. One extra placeholder in the interface saves a round of misdiagnosis later.</p>\n<h2>The verification boundary: claim only as far as you checked</h2>\n<p>The verification record for this fix is restrained: at 01:25 Beijing time the public version matched the commit, and health checks and detail resources returned 200; the logged-in directory and real call statistics were still awaiting acceptance. Deployment consistency and basic availability were verified; the full logged-in management chain had not finished acceptance. The conclusion stops there and claims not one step more. That is how this kind of fix should close: the 403&#x27;s root cause found, the code aligned, the version matched — but &quot;users can actually manage now&quot; waits for a logged-in test.</p>\n<h2>The checklist: verify each identifier&#x27;s identity</h2>\n<p>When a 403 involves delegation, token exchange, and an allowlist, answer four questions first:</p>\n<ol><li>Which kind of identifier did this request carry? A delegation code or an application&#x27;s exchange identifier — similar names do not count.</li><li>Which kind of identifier is registered on the list? Are both sides the same kind of thing, compared character by character?</li><li>At which layer did the refusal happen? Exchange, allowlist, or per-library recheck — the lesion is near the layer that refused.</li><li>Did the fix widen the boundary? Were per-library rechecks and explicit denial kept? Restoring a feature is not the same as removing the gate.</li></ol>\n<h2>Summary</h2>\n<p>Two identifiers both called &quot;client&quot; does not mean they can stand in for each other. In permission troubleshooting, verify each identifier&#x27;s identity before discussing authorization; display unknown and zero separately, handle denial and allowance separately, and the system will not use a quiet 403 to hide your mistake for you.</p>"}, "prev": {"url": "/writing/103-one-file-three-sizes", "t": {"zh": "同一个文件，三种大小", "en": "One File, Three Sizes"}}, "next": {"url": "/writing/11-ai-codes-humans-judge", "t": {"zh": "AI 写代码越快，人越要负责判断", "en": "The Faster AI Codes, the More Humans Must Judge"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

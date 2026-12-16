@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>两个都叫 client，403 就出在这里</title>
+    <link>https://www.rotor1996.top/writing/104-two-client-ids-one-403</link>
+    <guid>https://www.rotor1996.top/writing/104-two-client-ids-one-403</guid>
+    <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+    <description>单库管理 403 不是没权限，是网关委托代码与生产允许名单对不上：委托代码与换票标识都叫 client 却不是一回事，逐库复核与显式拒绝保留，未知显示 —、真空才显示 0。</description>
+  </item>
+  <item>
     <title>同一个文件，三种大小</title>
     <link>https://www.rotor1996.top/writing/103-one-file-three-sizes</link>
     <guid>https://www.rotor1996.top/writing/103-one-file-three-sizes</guid>
