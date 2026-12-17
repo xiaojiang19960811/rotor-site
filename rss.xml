@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>主动性先分清：更新上下文，不等于开口说话</title>
+    <link>https://www.rotor1996.top/writing/105-proactivity-inject-vs-speak</link>
+    <guid>https://www.rotor1996.top/writing/105-proactivity-inject-vs-speak</guid>
+    <pubDate>Fri, 18 Dec 2026 00:00:00 GMT</pubDate>
+    <description>主动性第一步不是加定时器，是拆开静默更新与主动开口：注入管知道、排队追加管说话、后台任务隔离会话只投结果；主动性与审计共用一套事件挂载点，先账本后开口。</description>
+  </item>
+  <item>
     <title>两个都叫 client，403 就出在这里</title>
     <link>https://www.rotor1996.top/writing/104-two-client-ids-one-403</link>
     <guid>https://www.rotor1996.top/writing/104-two-client-ids-one-403</guid>
