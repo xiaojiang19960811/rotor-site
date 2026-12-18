@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>资讯是流，不是库 — rotor</title>
+<meta name="description" content="每日资讯不整批进知识库：资讯层按天存档、按流分发，只有提炼物晋级沉淀层，判断标准是三个月后还有人查吗；流负责到达，库负责留存。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/106-news-is-a-stream-not-a-library">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "资讯是流，不是库", "description": "每日资讯不整批进知识库：资讯层按天存档、按流分发，只有提炼物晋级沉淀层，判断标准是三个月后还有人查吗；流负责到达，库负责留存。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-19", "mainEntityOfPage": "https://www.rotor1996.top/writing/106-news-is-a-stream-not-a-library"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">知识花园</span></div>
+  <div class="reader-body" id="reader-body"><h1>资讯是流，不是库</h1><p>结论先说：每日资讯不该整批塞进知识库。资讯有<strong>时效性</strong>，它的管理方式是「流」；知识库管的是沉淀，它的单位是「条目」。2026-12-16 讨论一份每日行业简报怎么进团队知识库时，定下来的分工是：简报资讯层按天存档、按流分发，只有提炼物才晋级沉淀层进库。判断标准只有一句：三个月后，还有人会查它吗？</p>
+<h2>先分清两种东西的寿命</h2>
+<p>资讯和知识的区别不在重要性，在寿命。一条当日新闻，价值集中在发布后几天：谁发了什么、影响哪条线、要不要跟进。过了一个月，它大概率只剩考古价值。而一条政策条目、一类风险事件、一次深挖结论，价值恰恰在事后被反复查：施行日期是哪天、同类事件出现过几次、上次判断的依据是什么。</p>
+<p>把两种寿命的东西放进同一个库，会互相伤害：</p>
+<ol><li>库被资讯淹没：检索结果里新旧混杂，真正沉淀的条目被当日新闻挤到后面。</li><li>资讯被库的规矩拖慢：进库要分类、要去重、要维护，流的速度被条目的手续吃掉。</li><li>两边都说不清新鲜度：查到一条，无法判断它是现行结论还是过期快照。</li></ol>
+<p>这和<a href="/writing/92-kb-volume-guardrails">第 92 篇《知识库长大了，先给体量设红线》</a>是同一条线：库的体量要设红线，前提是先决定什么根本不该进库。</p>
+<h2>分工：流负责到达，库负责留存</h2>
+<p>这次落地的形态是双层：</p>
+<ol><li><strong>资讯层按流分发</strong>：简报同时出两份订阅源，一份按期、给人读，每天一期；一份按条、带标签，给系统订阅导入。生成挂进每日部署，自动更新，不靠人记得发。</li><li><strong>沉淀层按条目维护</strong>：政策、风险事件、深挖、投研这类提炼物才进库，每条有出处、有日期、能被复查。截至讨论当晚，政策库累计 64 条，风险事件库累计 120 条，都是从资讯流里一条条提炼晋级的，不是整批搬运的。</li><li><strong>晋级要过一道判断</strong>：一条资讯值不值得提炼，看它三个月后还会不会被查。会查的，提炼成条目；不会查的，留在流里，按天存档即可。</li></ol>
+<p>注意第二层不是第一层的备份。流里是原文的时间顺序，库里是提炼后的判断结构。把流整批导入库，得到的不是知识库，是一个换了界面的新闻堆。</p>
+<h2>日历是流和库之间的桥</h2>
+<p>讨论当晚还上线了一个政策日历页，它的位置正好在两层之间：数据来自沉淀层的政策库，形态却是流式的提醒。即将施行的、征求意见中的、近期发布的，按时间锚点排开：即将到来的锚施行日，征求意见中的锚反馈截止日，近期发布的锚发布日。锚点统一，读者扫一眼就知道每张卡在回答什么问题。</p>
+<p>这个页面验证了一个判断：同事真正需要的往往不是「库里有什么」，而是「接下来什么时间点要动手」。先做「查」，不做推送；先验证需求，不正式产品化。资源保持个人维护，方向对了再谈共享范围。</p>
+<h2>还没验证的那一步</h2>
+<p>分工里留了一个未验证项：团队知识库到底支不支持订阅导入，全量导入会不会重复、标签能不能保留，都还没实测。顺序上先把流的出口做好，再去验库的入口；验不过，流照样能用，沉淀层照样靠提炼晋级。这和<a href="/writing/102-one-question-one-session-owner">第 102 篇《一个问题只该有一个会话主人》</a>的取舍一致：入口可以多，归处只能有一个，资讯的归处是流，知识的归处是库。</p>
+<h2>小结</h2>
+<p>资讯是流，知识是库，中间隔着一道提炼的判断：三个月后还有人查吗？流负责让信息按时到达，库负责让判断经得起复查。把两者混在一起，两边都会变差。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "资讯是流，不是库", "en": "News Is a Stream, Not a Library"}, "body": {"zh": "<p>结论先说：每日资讯不该整批塞进知识库。资讯有<strong>时效性</strong>，它的管理方式是「流」；知识库管的是沉淀，它的单位是「条目」。2026-12-16 讨论一份每日行业简报怎么进团队知识库时，定下来的分工是：简报资讯层按天存档、按流分发，只有提炼物才晋级沉淀层进库。判断标准只有一句：三个月后，还有人会查它吗？</p>\n<h2>先分清两种东西的寿命</h2>\n<p>资讯和知识的区别不在重要性，在寿命。一条当日新闻，价值集中在发布后几天：谁发了什么、影响哪条线、要不要跟进。过了一个月，它大概率只剩考古价值。而一条政策条目、一类风险事件、一次深挖结论，价值恰恰在事后被反复查：施行日期是哪天、同类事件出现过几次、上次判断的依据是什么。</p>\n<p>把两种寿命的东西放进同一个库，会互相伤害：</p>\n<ol><li>库被资讯淹没：检索结果里新旧混杂，真正沉淀的条目被当日新闻挤到后面。</li><li>资讯被库的规矩拖慢：进库要分类、要去重、要维护，流的速度被条目的手续吃掉。</li><li>两边都说不清新鲜度：查到一条，无法判断它是现行结论还是过期快照。</li></ol>\n<p>这和<a href=\"/writing/92-kb-volume-guardrails\">第 92 篇《知识库长大了，先给体量设红线》</a>是同一条线：库的体量要设红线，前提是先决定什么根本不该进库。</p>\n<h2>分工：流负责到达，库负责留存</h2>\n<p>这次落地的形态是双层：</p>\n<ol><li><strong>资讯层按流分发</strong>：简报同时出两份订阅源，一份按期、给人读，每天一期；一份按条、带标签，给系统订阅导入。生成挂进每日部署，自动更新，不靠人记得发。</li><li><strong>沉淀层按条目维护</strong>：政策、风险事件、深挖、投研这类提炼物才进库，每条有出处、有日期、能被复查。截至讨论当晚，政策库累计 64 条，风险事件库累计 120 条，都是从资讯流里一条条提炼晋级的，不是整批搬运的。</li><li><strong>晋级要过一道判断</strong>：一条资讯值不值得提炼，看它三个月后还会不会被查。会查的，提炼成条目；不会查的，留在流里，按天存档即可。</li></ol>\n<p>注意第二层不是第一层的备份。流里是原文的时间顺序，库里是提炼后的判断结构。把流整批导入库，得到的不是知识库，是一个换了界面的新闻堆。</p>\n<h2>日历是流和库之间的桥</h2>\n<p>讨论当晚还上线了一个政策日历页，它的位置正好在两层之间：数据来自沉淀层的政策库，形态却是流式的提醒。即将施行的、征求意见中的、近期发布的，按时间锚点排开：即将到来的锚施行日，征求意见中的锚反馈截止日，近期发布的锚发布日。锚点统一，读者扫一眼就知道每张卡在回答什么问题。</p>\n<p>这个页面验证了一个判断：同事真正需要的往往不是「库里有什么」，而是「接下来什么时间点要动手」。先做「查」，不做推送；先验证需求，不正式产品化。资源保持个人维护，方向对了再谈共享范围。</p>\n<h2>还没验证的那一步</h2>\n<p>分工里留了一个未验证项：团队知识库到底支不支持订阅导入，全量导入会不会重复、标签能不能保留，都还没实测。顺序上先把流的出口做好，再去验库的入口；验不过，流照样能用，沉淀层照样靠提炼晋级。这和<a href=\"/writing/102-one-question-one-session-owner\">第 102 篇《一个问题只该有一个会话主人》</a>的取舍一致：入口可以多，归处只能有一个，资讯的归处是流，知识的归处是库。</p>\n<h2>小结</h2>\n<p>资讯是流，知识是库，中间隔着一道提炼的判断：三个月后还有人查吗？流负责让信息按时到达，库负责让判断经得起复查。把两者混在一起，两边都会变差。</p>", "en": "<blockquote>Column: Garden ｜ Collection: Engineering ｜ Source: Industry-briefing RSS and knowledge-base division discussion (2026-12-16, desensitized) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: daily news should not be dumped wholesale into a knowledge base. News is <strong>time-sensitive</strong>; it is managed as a stream. A knowledge base manages what has settled; its unit is the entry. On 2026-12-16, deciding how a daily industry briefing should enter a team knowledge base, the division settled on this: the briefing&#x27;s news layer is archived by day and distributed as a stream, and only distilled material is promoted into the settled layer. The test is one question: will anyone still look this up in three months?</p>\n<h2>Two different lifespans</h2>\n<p>News and knowledge differ not in importance but in lifespan. A day&#x27;s headline earns its value in the few days after publication: who announced what, which line it affects, whether to follow up. A month later it is mostly archaeology. A policy entry, a class of risk events, a deep-dive conclusion earn their value by being looked up afterwards: when does it take effect, how often has this happened, what was the basis for the last judgment?</p>\n<p>Putting two lifespans in one library hurts both:</p>\n<ol><li>The library drowns in news: search results mix new and old, and settled entries sink behind the day&#x27;s headlines.</li><li>The stream slows to library procedure: filing, deduplication, and upkeep eat the speed that made the stream useful.</li><li>Neither side can state its freshness: a hit might be a current conclusion or an expired snapshot, and nothing says which.</li></ol>\n<p>This is the same line as <a href=\"/writing/92-kb-volume-guardrails\">No. 92, &quot;When a Knowledge Base Grows, Set Volume Guardrails First&quot;</a>: guardrails on size only work after deciding what should never enter at all.</p>\n<h2>The division: streams deliver, libraries retain</h2>\n<p>What shipped is two layers:</p>\n<ol><li><strong>The news layer distributes as a stream</strong>: the briefing emits two feeds, one per issue for people, one per item with tags for systems to subscribe to. Generation rides the daily deploy and updates itself; nobody has to remember to send it.</li><li><strong>The settled layer is maintained as entries</strong>: policies, risk events, deep dives, and research are what enter the library, each with a source and a date, each re-checkable. By that evening the policy library held 64 entries and the risk-event library 120, every one distilled item by item from the stream, none bulk-copied.</li><li><strong>Promotion passes one judgment</strong>: whether an item is worth distilling depends on whether it will still be looked up in three months. If yes, it becomes an entry. If no, it stays in the stream, archived by day.</li></ol>\n<p>The second layer is not a backup of the first. The stream is the original text in time order; the library is judgment in distilled structure. Importing the whole stream into the library does not produce a knowledge base. It produces a news pile with a different interface.</p>\n<h2>A calendar is the bridge</h2>\n<p>That same evening a policy-calendar page went live, sitting exactly between the layers: its data comes from the settled policy library, its shape is stream-like reminding. Coming into effect, open for comment, recently published, each anchored to its own date: effective date, feedback deadline, publication date. One anchor per group, so a glance tells the reader what question each card answers.</p>\n<p>The page tested a hunch: what colleagues usually need is not &quot;what is in the library&quot; but &quot;which date do I need to act by&quot;. Build lookup before push; verify demand before productizing. The resource stays personally maintained until the direction is proven.</p>\n<h2>The unverified step</h2>\n<p>One item stayed unverified: whether the team knowledge base actually supports subscription import, whether a full import deduplicates, and whether tags survive. The order matters: build the stream&#x27;s outlet first, then test the library&#x27;s inlet. If the test fails, the stream still works and the settled layer still grows by distillation. The trade-off matches <a href=\"/writing/102-one-question-one-session-owner\">No. 102, &quot;One Question, One Session Owner&quot;</a>: entry points may be many, but the home is one. News lives in the stream; knowledge lives in the library.</p>\n<h2>Summary</h2>\n<p>News is a stream, knowledge is a library, and between them sits one act of distillation: will anyone look this up in three months? The stream makes information arrive on time; the library makes judgments survive re-checking. Mix the two and both get worse.</p>"}, "prev": {"url": "/writing/104-two-client-ids-one-403", "t": {"zh": "两个都叫 client，403 就出在这里", "en": "Two Identifiers Called \"client\", One 403"}}, "next": {"url": "/writing/11-ai-codes-humans-judge", "t": {"zh": "AI 写代码越快，人越要负责判断", "en": "The Faster AI Codes, the More Humans Must Judge"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"知识花园", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Garden", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
