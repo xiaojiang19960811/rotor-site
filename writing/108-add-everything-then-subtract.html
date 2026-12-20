@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>功能全都加之后，先做减法 — rotor</title>
+<meta name="description" content="AI 小镇一夜三期扩建、每次都选全都加，直到两次被说乱：加法是探针、验证想要什么，减法只分层不删功能、验证第一眼清不清爽，数值不平衡先留给账本观察。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/108-add-everything-then-subtract">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "功能全都加之后，先做减法", "description": "AI 小镇一夜三期扩建、每次都选全都加，直到两次被说乱：加法是探针、验证想要什么，减法只分层不删功能、验证第一眼清不清爽，数值不平衡先留给账本观察。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-21", "mainEntityOfPage": "https://www.rotor1996.top/writing/108-add-everything-then-subtract"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">个人建造</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>功能全都加之后，先做减法</h1><p>结论先说：做一个给自己玩的东西，加法和减法不是两种风格，是两个先后阶段。加法验证「到底想要什么」，减法验证「每天打开还看不看得懂」。2026-12-19 深夜，我让 AI 做了一个小镇：8 位镇民各有性格，会自己活动、相遇、聊天。随后一夜里扩建了三期，每次给出一份玩法清单，我的回复都是同一句：全都加。功能越加越多，直到我两次说出同一个字：乱。</p>
+<h2>加法先行，因为需求要在实物上才说得清</h2>
+<p>第一版小镇只有镇民和日记，看了没多久就觉得无聊：没有经济、没有情感，人只是随机走动。于是加了钱包、活计、店铺和税收，也埋了暗恋、心意生长、表白与冷战。再往后是完整人生线：结婚生子、生老病死；节日跟着真实日历过中国的节日；镇民还会读我每天的行业简报、知识库新页和这个站的新文章，像邻居一样议论镇外的事。</p>
+<p>这些需求没有一条是开工前写在规格里的。它们都是看到上一版之后才冒出来的：看到人只是走动，才知道缺经济；看到两个人心意满格，才想问能不能结婚；看到镇民与我的真实生活毫无关系，才提出让他们读我的日报。需求在抽象阶段说不清，在实物面前一句话就说清了。这和<a href="/writing/106-news-is-a-stream-not-a-library">第 106 篇《资讯是流，不是库》</a>里的做法同源：先让东西流动起来，再决定什么值得沉淀。</p>
+<p>所以「全都加」在这个阶段不是失控，是探针。每一期扩建都在回答一个问题：这个世界还缺什么，才像一个活着的地方？三期下来，银行、买房、合伙、旅行、博物馆、镇史都有了，镇民甚至有了资产负债表。探针的使命完成了。</p>
+<h2>「乱」是第二种反馈，它和「无聊」同等重要</h2>
+<p>加法的账单很快寄到。功能全在界面上抢位置：顶部状态堆成一团，地图上价格牌和名牌互相遮挡，七个栏目并排，日记长到要翻。我两次反馈乱，第二次还附了看不清的截图：深色模式下浅色卡片配了白字。</p>
+<p>注意这两次反馈的性质：「无聊」说的是世界不够丰富，「乱」说的是丰富没有被组织。前者靠加功能解决，后者加任何功能都会更糟。把两者混为一谈，就会用新玩法去回应界面问题，越回应越乱。</p>
+<p>减法那一轮没有删任何玩法，做的是分层：</p>
+<ol><li>顶部状态收成一行：第一眼只回答「现在怎么样」。</li><li>地图去掉价格牌与多余名牌：地图负责看世界，不负责看数据。</li><li>七个栏目并成四个：日记、镇民、镇上、信件。</li><li>日记筛选默认收起、只看最近两天：历史在，但不挡今天。</li><li>深色模式逐卡检查字色：看不清是故障，不是审美分歧。</li></ol>
+<p>减法删掉的是同时呈现，不是功能本身。功能可以全都在，第一眼只能有一层。</p>
+<h2>数值不平衡，先别急着调</h2>
+<p>还有一个细节值得记：查账时发现 8 位镇民里 5 人钱包见底，靠镇库每天发的生活补贴托底，普遍攒不下钱。按产品直觉，下一步是调数值：降物价、涨工资。但我决定先不调，继续加玩法。</p>
+<p>理由是观察期还没结束。镇民攒不下钱，可能是物价太狠，也可能是消费欲望被性格驱动得太强，还可能是补贴机制本身让攒钱失去意义。三种病因对应三种完全不同的改法，在分清之前调数值，只是把未知换成另一个未知。先让世界多跑几天，账本会自己说话。这和<a href="/writing/99-recall-baseline-before-tuning">第 99 篇《召回率先量再调：一次知识库评测基线》</a>是同一条纪律：先量，再调；没量清之前，手离旋钮远一点。</p>
+<p>何况这个小镇的用途不是经营一款游戏，而是陪伴：镇民结婚时我当主婚人，他们读我的日报议论我。经济不平衡在这里是谈资，不是故障。先分清一个系统是生产系统还是陪伴系统，再决定什么算问题。</p>
+<h2>小结</h2>
+<p>一夜三期「全都加」，换来两次「乱」，再换来一轮只分层不删功能的减法。顺序不能反：没有加法探针，需求永远停留在想象；没有减法收纳，丰富只会变成噪音。先加到无聊消失，再减到第一眼清爽，数值问题留给账本和时间。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "功能全都加之后，先做减法", "en": "Add Everything, Then Subtract"}, "body": {"zh": "<p>结论先说：做一个给自己玩的东西，加法和减法不是两种风格，是两个先后阶段。加法验证「到底想要什么」，减法验证「每天打开还看不看得懂」。2026-12-19 深夜，我让 AI 做了一个小镇：8 位镇民各有性格，会自己活动、相遇、聊天。随后一夜里扩建了三期，每次给出一份玩法清单，我的回复都是同一句：全都加。功能越加越多，直到我两次说出同一个字：乱。</p>\n<h2>加法先行，因为需求要在实物上才说得清</h2>\n<p>第一版小镇只有镇民和日记，看了没多久就觉得无聊：没有经济、没有情感，人只是随机走动。于是加了钱包、活计、店铺和税收，也埋了暗恋、心意生长、表白与冷战。再往后是完整人生线：结婚生子、生老病死；节日跟着真实日历过中国的节日；镇民还会读我每天的行业简报、知识库新页和这个站的新文章，像邻居一样议论镇外的事。</p>\n<p>这些需求没有一条是开工前写在规格里的。它们都是看到上一版之后才冒出来的：看到人只是走动，才知道缺经济；看到两个人心意满格，才想问能不能结婚；看到镇民与我的真实生活毫无关系，才提出让他们读我的日报。需求在抽象阶段说不清，在实物面前一句话就说清了。这和<a href=\"/writing/106-news-is-a-stream-not-a-library\">第 106 篇《资讯是流，不是库》</a>里的做法同源：先让东西流动起来，再决定什么值得沉淀。</p>\n<p>所以「全都加」在这个阶段不是失控，是探针。每一期扩建都在回答一个问题：这个世界还缺什么，才像一个活着的地方？三期下来，银行、买房、合伙、旅行、博物馆、镇史都有了，镇民甚至有了资产负债表。探针的使命完成了。</p>\n<h2>「乱」是第二种反馈，它和「无聊」同等重要</h2>\n<p>加法的账单很快寄到。功能全在界面上抢位置：顶部状态堆成一团，地图上价格牌和名牌互相遮挡，七个栏目并排，日记长到要翻。我两次反馈乱，第二次还附了看不清的截图：深色模式下浅色卡片配了白字。</p>\n<p>注意这两次反馈的性质：「无聊」说的是世界不够丰富，「乱」说的是丰富没有被组织。前者靠加功能解决，后者加任何功能都会更糟。把两者混为一谈，就会用新玩法去回应界面问题，越回应越乱。</p>\n<p>减法那一轮没有删任何玩法，做的是分层：</p>\n<ol><li>顶部状态收成一行：第一眼只回答「现在怎么样」。</li><li>地图去掉价格牌与多余名牌：地图负责看世界，不负责看数据。</li><li>七个栏目并成四个：日记、镇民、镇上、信件。</li><li>日记筛选默认收起、只看最近两天：历史在，但不挡今天。</li><li>深色模式逐卡检查字色：看不清是故障，不是审美分歧。</li></ol>\n<p>减法删掉的是同时呈现，不是功能本身。功能可以全都在，第一眼只能有一层。</p>\n<h2>数值不平衡，先别急着调</h2>\n<p>还有一个细节值得记：查账时发现 8 位镇民里 5 人钱包见底，靠镇库每天发的生活补贴托底，普遍攒不下钱。按产品直觉，下一步是调数值：降物价、涨工资。但我决定先不调，继续加玩法。</p>\n<p>理由是观察期还没结束。镇民攒不下钱，可能是物价太狠，也可能是消费欲望被性格驱动得太强，还可能是补贴机制本身让攒钱失去意义。三种病因对应三种完全不同的改法，在分清之前调数值，只是把未知换成另一个未知。先让世界多跑几天，账本会自己说话。这和<a href=\"/writing/99-recall-baseline-before-tuning\">第 99 篇《召回率先量再调：一次知识库评测基线》</a>是同一条纪律：先量，再调；没量清之前，手离旋钮远一点。</p>\n<p>何况这个小镇的用途不是经营一款游戏，而是陪伴：镇民结婚时我当主婚人，他们读我的日报议论我。经济不平衡在这里是谈资，不是故障。先分清一个系统是生产系统还是陪伴系统，再决定什么算问题。</p>\n<h2>小结</h2>\n<p>一夜三期「全都加」，换来两次「乱」，再换来一轮只分层不删功能的减法。顺序不能反：没有加法探针，需求永远停留在想象；没有减法收纳，丰富只会变成噪音。先加到无聊消失，再减到第一眼清爽，数值问题留给账本和时间。</p>", "en": "<blockquote>Column: Log ｜ Collection: Solo Builds ｜ Source: Three expansions of an AI town in one night (2026-12-19 to 12-20) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: when building something for your own enjoyment, addition and subtraction are not two styles but two consecutive phases. Addition tests what you actually want; subtraction tests whether it still reads clearly when you open it every day. Late on 2026-12-19 I had an AI build a small town: eight residents, each with a personality, moving about, meeting, and talking on their own. Then came three expansions in one night. Each time a menu of features was offered, my reply was the same: add them all. The features piled up until I said the same word twice: messy.</p>\n<h2>Addition first, because needs become clear only in front of a real thing</h2>\n<p>The first version had only residents and a diary, and it bored me quickly: no economy, no emotion, people merely wandering. So wallets, jobs, shops, and taxes went in, along with secret crushes, growing affection, confessions, and cold wars. Then a full life cycle: marriage, children, aging, death. Holidays follow the real Chinese calendar. The residents even read my daily industry briefing, new knowledge-base pages, and new articles on this site, discussing the outside world like neighbors.</p>\n<p>None of these needs was written in a spec before work began. Each surfaced only after seeing the previous version: watching people merely wander revealed the missing economy; watching two residents&#x27; affection max out raised the question of marriage; noticing the town had nothing to do with my real life prompted the idea of letting them read my daily report. Needs are hard to state in the abstract and take one sentence in front of a real thing. This is the same move as <a href=\"/writing/106-news-is-a-stream-not-a-library\">No. 106, &quot;News Is a Stream, Not a Library&quot;</a>: get things flowing first, then decide what deserves to settle.</p>\n<p>So &quot;add them all&quot; at this stage is not loss of control; it is a probe. Each expansion answers one question: what is this world still missing before it feels alive? After three rounds there were banks, house buying, partnerships, travel, a museum, a town chronicle, and even balance sheets for every resident. The probe had done its job.</p>\n<h2>&quot;Messy&quot; is a second kind of feedback, as important as &quot;boring&quot;</h2>\n<p>The bill for addition arrived quickly. Every feature fought for space on screen: status piled up at the top, price tags and nameplates occluded each other on the map, seven sections sat side by side, and the diary grew long enough to need paging. Twice I reported it messy; the second time with a screenshot showing it was unreadable: light cards with white text in dark mode.</p>\n<p>Note the nature of the two complaints: &quot;boring&quot; says the world is not rich enough; &quot;messy&quot; says the richness is unorganized. The first is fixed by adding features; the second gets worse with any addition. Confuse the two and you answer an interface problem with new gameplay, making it messier with every answer.</p>\n<p>The subtraction round deleted no gameplay at all. It layered:</p>\n<ol><li>Top status compressed to one line: the first glance answers only &quot;how are things now&quot;.</li><li>Price tags and extra nameplates removed from the map: the map is for seeing the world, not the data.</li><li>Seven sections merged into four: diary, residents, town, letters.</li><li>Diary filters collapsed by default, showing only the last two days: history exists but does not block today.</li><li>Dark-mode text color checked card by card: unreadable is a defect, not a taste disagreement.</li></ol>\n<p>What subtraction removes is simultaneous presentation, not the features themselves. Everything can exist; the first glance gets only one layer.</p>\n<h2>Unbalanced numbers: do not tune yet</h2>\n<p>One more detail worth recording: checking the books, five of the eight residents had empty wallets, kept afloat by a daily living subsidy from the town treasury; almost nobody could save. Product instinct says tune the numbers next: lower prices, raise wages. I decided not to, and to keep adding gameplay instead.</p>\n<p>The observation period was not over. Residents failing to save might mean prices are too harsh, or consumption driven too hard by personality, or the subsidy itself removing any reason to save. Three causes, three entirely different fixes; tuning before telling them apart just trades one unknown for another. Let the world run a few more days and the ledger will speak for itself. This is the same discipline as <a href=\"/writing/99-recall-baseline-before-tuning\">No. 99, &quot;Measure Recall Before Tuning: A Knowledge-Base Evaluation Baseline&quot;</a>: measure first, then tune; until the measurement is clear, keep your hand off the knob.</p>\n<p>Besides, this town is not a game to operate but company to keep: I officiated a resident wedding, and they read my daily report and talk about me. An unbalanced economy here is conversation material, not a defect. Decide first whether a system is a production system or a companionship system, then decide what counts as a problem.</p>\n<h2>Summary</h2>\n<p>Three rounds of &quot;add them all&quot; in one night bought two rounds of &quot;messy&quot;, which bought one round of subtraction that layered without deleting. The order cannot be reversed: without the addition probe, needs stay imaginary; without subtraction to organize, richness becomes noise. Add until the boredom disappears, subtract until the first glance is clean, and leave the numbers to the ledger and to time.</p>"}, "next": {"url": "/writing/26-tinykit-decisions", "t": {"zh": "TinyKit：一个工具站的决策链", "en": "TinyKit: Anatomy of a Decision Chain"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"个人建造", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Solo Builds", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
