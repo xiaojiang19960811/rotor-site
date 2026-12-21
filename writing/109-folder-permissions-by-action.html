@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看目录、建目录、挪文档，是三种权限 — rotor</title>
+<meta name="description" content="共享目录按动作分权限：列目录要读、新建改名要管理、批量移动要写；省略筛选查全库、空串只查根，空目录归控制面、文档路径归原生仓储，异步解析的旧对象保存不能覆盖刚发生的移动。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/109-folder-permissions-by-action">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "看目录、建目录、挪文档，是三种权限", "description": "共享目录按动作分权限：列目录要读、新建改名要管理、批量移动要写；省略筛选查全库、空串只查根，空目录归控制面、文档路径归原生仓储，异步解析的旧对象保存不能覆盖刚发生的移动。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-22", "mainEntityOfPage": "https://www.rotor1996.top/writing/109-folder-permissions-by-action"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">知识花园</span></div>
+  <div class="reader-body" id="reader-body"><h1>看目录、建目录、挪文档，是三种权限</h1><p>结论先说：共享知识库的目录树看起来是一个功能，权限上却是三个动作。2026-12-21 给企业知识库做共享目录时定下的契约是：列目录只要读权限，新建和改名要管理权限，批量移动文档要写权限。三种权限对应三种后果，混成一个「能不能操作目录」的开关，迟早有一边放得太宽、一边卡得太死。</p>
+<h2>按动作分权限，因为后果不一样</h2>
+<p>列目录是看：它暴露的是结构，不改变任何东西，所以读权限就够。新建和改名是改结构：目录名是全库共享的导航，一次改名影响所有人的查找路径，所以要管理权限。移动文档是改归属：文档本身没变，但它出现在哪里、被谁顺手翻到，变了，所以要写权限，且只允许同库内移动，批量去重后最多 200 篇。</p>
+<p>这个分法和<a href="/writing/33-permission-intersection">第 33 篇《多空间权限：交集，不是并集》</a>是两层不同的事：那篇讲一个人的有效权限怎么算，这篇讲一个动作该向哪一级权限要。两层都对，才不会出现「有读权限的人改了全库的目录名」或者「管理员想挪一篇文档却被拦下」。<a href="/writing/80-rbac-mapping-drift-403">第 80 篇《菜单权限给了，接口还是 403》</a>的教训在这里同样成立：新动作上线时，权限登记要跟上，旧客户端的资源白名单里没有这四个新动作，界面上就该当它们不存在。</p>
+<h2>省略和空串，是两个意思</h2>
+<p>目录契约里最容易写错的不是权限，是筛选参数的语义：</p>
+<ol><li>省略目录筛选：查全库，不限目录。</li><li>传空串：只查根目录下的文档。</li><li>传具体目录：只查该目录本层，计数也只含本层文档，不含子目录。</li></ol>
+<p>省略和空串在很多接口里被随手合并成「没传」，但在这里它们是两个不同的问题：「全库有什么」和「根目录有什么」。合并的代价是根目录永远查不准，或者全库查询被悄悄收窄成根目录。这类语义必须在契约里写死，并让每一端都按同一份定义实现，而不是各端自己猜。</p>
+<h2>空目录归谁管，先说清</h2>
+<p>目录树还有一个所有权问题：一个没有任何文档的空目录，存在哪里？这次的划分是：空目录由控制面保存，已有文档的路径仍由原生仓储维护。理由很直接：文档路径是仓储的事实，控制面不该复制一份去和它对账；但空目录在仓储里没有载体，不存就会在刷新后消失。两个事实源各管一段，边界写在契约里，而不是等对账对不上时再吵。</p>
+<p>同理，同步进来的资料要调整归类，应从源端调整，而不是在库里手动挪：下一次同步会按源端结构覆盖，手动移动只是把冲突推迟到同步那天。审批环节也要核对两件事：目标库对不对，归档结果对不对，批准的不是一次点击，是一个落点。</p>
+<h2>移动和异步解析会打架</h2>
+<p>最后一个细节来自仓储层：文档在异步解析期间被移动，解析完成时保存旧对象，可能把移动结果覆盖回去，文档悄悄回到原目录。修法是给仓储加隔离回归，证明旧对象的保存不会覆盖新的归属。这类问题在界面上完全无声：用户明明挪成功了，过一会儿它自己回来了。凡是「操作成功、稍后还原」的现象，先怀疑异步任务拿着旧快照在写，而不是怀疑用户记错了。</p>
+<p>提交和审批时还要区分两种「放到根目录」：继承上层归属，和显式归根。前者是没表态，后者是表了态，落库时不能记成同一件事，否则日后改上层结构时，显式归根的文档会被一起带走。</p>
+<h2>小结</h2>
+<p>共享目录的契约可以压缩成四句：权限按动作分，不按页面分；省略和空串是两个意思；空目录和文档路径各有主人；异步保存不能覆盖刚发生的移动。目录树是知识库里最不起眼的功能，但它同时碰权限、语义、所有权和并发，值得在写代码前把契约说清。说明一句状态：这套契约目前是本地开发、尚未发布，完整联调验收还没做完，这篇记的是判断，不是上线结论。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "看目录、建目录、挪文档，是三种权限", "en": "Listing, Creating, Moving: Three Different Folder Permissions"}, "body": {"zh": "<p>结论先说：共享知识库的目录树看起来是一个功能，权限上却是三个动作。2026-12-21 给企业知识库做共享目录时定下的契约是：列目录只要读权限，新建和改名要管理权限，批量移动文档要写权限。三种权限对应三种后果，混成一个「能不能操作目录」的开关，迟早有一边放得太宽、一边卡得太死。</p>\n<h2>按动作分权限，因为后果不一样</h2>\n<p>列目录是看：它暴露的是结构，不改变任何东西，所以读权限就够。新建和改名是改结构：目录名是全库共享的导航，一次改名影响所有人的查找路径，所以要管理权限。移动文档是改归属：文档本身没变，但它出现在哪里、被谁顺手翻到，变了，所以要写权限，且只允许同库内移动，批量去重后最多 200 篇。</p>\n<p>这个分法和<a href=\"/writing/33-permission-intersection\">第 33 篇《多空间权限：交集，不是并集》</a>是两层不同的事：那篇讲一个人的有效权限怎么算，这篇讲一个动作该向哪一级权限要。两层都对，才不会出现「有读权限的人改了全库的目录名」或者「管理员想挪一篇文档却被拦下」。<a href=\"/writing/80-rbac-mapping-drift-403\">第 80 篇《菜单权限给了，接口还是 403》</a>的教训在这里同样成立：新动作上线时，权限登记要跟上，旧客户端的资源白名单里没有这四个新动作，界面上就该当它们不存在。</p>\n<h2>省略和空串，是两个意思</h2>\n<p>目录契约里最容易写错的不是权限，是筛选参数的语义：</p>\n<ol><li>省略目录筛选：查全库，不限目录。</li><li>传空串：只查根目录下的文档。</li><li>传具体目录：只查该目录本层，计数也只含本层文档，不含子目录。</li></ol>\n<p>省略和空串在很多接口里被随手合并成「没传」，但在这里它们是两个不同的问题：「全库有什么」和「根目录有什么」。合并的代价是根目录永远查不准，或者全库查询被悄悄收窄成根目录。这类语义必须在契约里写死，并让每一端都按同一份定义实现，而不是各端自己猜。</p>\n<h2>空目录归谁管，先说清</h2>\n<p>目录树还有一个所有权问题：一个没有任何文档的空目录，存在哪里？这次的划分是：空目录由控制面保存，已有文档的路径仍由原生仓储维护。理由很直接：文档路径是仓储的事实，控制面不该复制一份去和它对账；但空目录在仓储里没有载体，不存就会在刷新后消失。两个事实源各管一段，边界写在契约里，而不是等对账对不上时再吵。</p>\n<p>同理，同步进来的资料要调整归类，应从源端调整，而不是在库里手动挪：下一次同步会按源端结构覆盖，手动移动只是把冲突推迟到同步那天。审批环节也要核对两件事：目标库对不对，归档结果对不对，批准的不是一次点击，是一个落点。</p>\n<h2>移动和异步解析会打架</h2>\n<p>最后一个细节来自仓储层：文档在异步解析期间被移动，解析完成时保存旧对象，可能把移动结果覆盖回去，文档悄悄回到原目录。修法是给仓储加隔离回归，证明旧对象的保存不会覆盖新的归属。这类问题在界面上完全无声：用户明明挪成功了，过一会儿它自己回来了。凡是「操作成功、稍后还原」的现象，先怀疑异步任务拿着旧快照在写，而不是怀疑用户记错了。</p>\n<p>提交和审批时还要区分两种「放到根目录」：继承上层归属，和显式归根。前者是没表态，后者是表了态，落库时不能记成同一件事，否则日后改上层结构时，显式归根的文档会被一起带走。</p>\n<h2>小结</h2>\n<p>共享目录的契约可以压缩成四句：权限按动作分，不按页面分；省略和空串是两个意思；空目录和文档路径各有主人；异步保存不能覆盖刚发生的移动。目录树是知识库里最不起眼的功能，但它同时碰权限、语义、所有权和并发，值得在写代码前把契约说清。说明一句状态：这套契约目前是本地开发、尚未发布，完整联调验收还没做完，这篇记的是判断，不是上线结论。</p>", "en": "<blockquote>Column: Garden ｜ Collection: Engineering ｜ Source: Shared-folder permissions and archiving contract for an enterprise knowledge base (2026-12-21, local development, not released) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: a shared knowledge base&#x27;s folder tree looks like one feature, but permission-wise it is three actions. The contract set on 2026-12-21 for shared folders in an enterprise knowledge base: listing folders takes read permission, creating and renaming take manage permission, and moving documents in bulk takes write permission. Three permissions match three kinds of consequence; merge them into one &quot;can operate on folders&quot; switch and sooner or later one side is too loose and the other too tight.</p>\n<h2>Split Permissions by Action, Because Consequences Differ</h2>\n<p>Listing is looking: it exposes structure and changes nothing, so read permission is enough. Creating and renaming change structure: folder names are navigation shared by the whole library, and one rename shifts everyone&#x27;s finding path, so it takes manage permission. Moving documents changes placement: the document itself is unchanged, but where it appears and who stumbles onto it has changed, so it takes write permission, only within the same library, at most 200 documents per batch after deduplication.</p>\n<p>This split sits on a different layer from <a href=\"/writing/33-permission-intersection\">article 33, &quot;Multi-Space Permissions: Intersection, Not Union&quot;</a>: that one is about how a person&#x27;s effective permission is computed; this one is about which permission level an action must ask for. Both layers have to be right, or someone with read access renames folders for the whole library, or an admin gets blocked moving a single document. The lesson of <a href=\"/writing/80-rbac-mapping-drift-403\">article 80, &quot;The Menu Granted Access. The API Still Said 403.&quot;</a> holds here too: when new actions ship, the permission registry must keep up, and if an old client&#x27;s resource allowlist lacks these four new actions, the interface should treat them as nonexistent.</p>\n<h2>Omitted and Empty Are Two Different Meanings</h2>\n<p>The easiest part of the folder contract to get wrong is not permissions but filter semantics:</p>\n<ol><li>Omit the folder filter: search the whole library, any folder.</li><li>Pass an empty string: only documents in the root.</li><li>Pass a specific folder: only that folder&#x27;s own level, and the count covers only that level, not subfolders.</li></ol>\n<p>Omitted and empty get casually merged into &quot;not provided&quot; in many APIs, but here they are two different questions: &quot;what does the library hold&quot; and &quot;what sits in the root&quot;. Merging them means the root can never be queried exactly, or a whole-library query silently narrows to the root. Semantics like this must be fixed in the contract and implemented identically on every side, not guessed per client.</p>\n<h2>Decide Who Owns an Empty Folder</h2>\n<p>The folder tree has an ownership question: where does a folder with no documents live? The split this time: empty folders are kept by the control plane, while paths of existing documents stay with the native storage. The reasoning is direct: document paths are storage&#x27;s fact, and the control plane should not copy them and reconcile against the copy; but an empty folder has no carrier in storage, and unstored it vanishes on refresh. Two sources of truth, each owning a stretch, with the boundary written into the contract instead of argued over when reconciliation fails.</p>\n<p>Likewise, synced material that needs reclassification should be adjusted at the source, not moved by hand inside the library: the next sync overwrites by source structure, and a manual move only postpones the conflict to sync day. Approval must check two things: whether the target library is right and whether the archiving result is right. What gets approved is not a click but a landing spot.</p>\n<h2>Moving and Async Parsing Fight Each Other</h2>\n<p>The last detail comes from the storage layer: a document moved while async parsing is in flight can be overwritten when parsing finishes and saves the old object, quietly returning it to its original folder. The fix is an isolation regression at the storage layer proving an old object&#x27;s save cannot overwrite a new placement. This class of bug is silent in the interface: the user clearly moved it, and a while later it moved itself back. Whenever an operation succeeds and later undoes itself, suspect an async task writing from a stale snapshot before suspecting the user&#x27;s memory.</p>\n<p>Submission and approval must also distinguish two kinds of &quot;put it in the root&quot;: inheriting the parent placement, and explicitly rooting it. One is no statement, the other is a statement; recording them as the same thing means explicitly rooted documents get carried along when the parent structure changes later.</p>\n<h2>Summary</h2>\n<p>The shared-folder contract compresses to four lines: permissions split by action, not by page; omitted and empty are two meanings; empty folders and document paths have different owners; an async save must not overwrite a move that just happened. The folder tree is the least conspicuous feature in a knowledge base, but it touches permissions, semantics, ownership, and concurrency at once, which earns it a contract before code. One status note: this contract is local development, not yet released, and full integration acceptance is unfinished; this article records the judgment, not a launch conclusion.</p>"}, "prev": {"url": "/writing/107-light-ontology-first", "t": {"zh": "本体论先做轻的：你可能已经在做了", "en": "Light Ontology First: You May Already Be Doing It"}}, "next": {"url": "/writing/11-ai-codes-humans-judge", "t": {"zh": "AI 写代码越快，人越要负责判断", "en": "The Faster AI Codes, the More Humans Must Judge"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"知识花园", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Garden", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

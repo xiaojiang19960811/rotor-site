@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>看目录、建目录、挪文档，是三种权限</title>
+    <link>https://www.rotor1996.top/writing/109-folder-permissions-by-action</link>
+    <guid>https://www.rotor1996.top/writing/109-folder-permissions-by-action</guid>
+    <pubDate>Tue, 22 Dec 2026 00:00:00 GMT</pubDate>
+    <description>共享目录按动作分权限：列目录要读、新建改名要管理、批量移动要写；省略筛选查全库、空串只查根，空目录归控制面、文档路径归原生仓储，异步解析的旧对象保存不能覆盖刚发生的移动。</description>
+  </item>
+  <item>
     <title>功能全都加之后，先做减法</title>
     <link>https://www.rotor1996.top/writing/108-add-everything-then-subtract</link>
     <guid>https://www.rotor1996.top/writing/108-add-everything-then-subtract</guid>
