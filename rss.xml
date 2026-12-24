@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>文件名换个顺序，金额就变了</title>
+    <link>https://www.rotor1996.top/writing/112-file-order-changes-amount</link>
+    <guid>https://www.rotor1996.top/writing/112-file-order-changes-amount</guid>
+    <pubDate>Fri, 25 Dec 2026 00:00:00 GMT</pubDate>
+    <description>同目录两份重叠流水只交换文件名，流入汇总从 12,000 元变 14,000 元；同票号异金额的未税汇总也跟随先读值。先到先得冒充去重：重复、重叠、同键异值是三件事，验收要加换序测试，提示须跟到结论层。</description>
+  </item>
+  <item>
     <title>凑数会换马甲：简报的类别也要设上限</title>
     <link>https://www.rotor1996.top/writing/111-filler-changes-costume</link>
     <guid>https://www.rotor1996.top/writing/111-filler-changes-costume</guid>

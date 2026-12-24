@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文件名换个顺序，金额就变了 — rotor</title>
+<meta name="description" content="同目录两份重叠流水只交换文件名，流入汇总从 12,000 元变 14,000 元；同票号异金额的未税汇总也跟随先读值。先到先得冒充去重：重复、重叠、同键异值是三件事，验收要加换序测试，提示须跟到结论层。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/112-file-order-changes-amount">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "文件名换个顺序，金额就变了", "description": "同目录两份重叠流水只交换文件名，流入汇总从 12,000 元变 14,000 元；同票号异金额的未税汇总也跟随先读值。先到先得冒充去重：重复、重叠、同键异值是三件事，验收要加换序测试，提示须跟到结论层。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-25", "mainEntityOfPage": "https://www.rotor1996.top/writing/112-file-order-changes-amount"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">实验日志</span></div>
+  <div class="reader-body" id="reader-body"><h1>文件名换个顺序，金额就变了</h1><p>结论先说：同一批输入文件，只是读取顺序不同，算出的金额就不该不同。顺序是实现细节，不是业务规则。一旦金额跟着顺序走，说明去重逻辑把「先读到」当成了「以它为准」，而这条规则从没有人批准过。</p>
+<h2>反例：交换两个文件名</h2>
+<p>2026-12-23，在一个风控尽调工作台上用合成输入做实测。同一个目录里放两份同账号、期间重叠的银行流水：一份短表，一份完整表。只交换两个文件名，让程序换一个顺序读，流入汇总就从 12,000 元变成 14,000 元。</p>
+<p>另一组同样成立：两份开票明细里，同一个票号对应两个不同金额。对调文件名后，未税汇总跟着先读到的那个值走。先读哪份，结论就是哪份的。</p>
+<p>更麻烦的是提示的位置。原始档案的折叠详情里有跳过提示，说明有内容被去重跳过了；但收入核验的汇总层没有同时呈现。看汇总的人只看到一个干净的数字，看不到这个数字背后跳过了什么、冲突了什么。数字越干净，越容易被当成定论。</p>
+<p>这和<a href="/writing/101-truncated-before-filtered">第 101 篇《先截断再筛选，翻到末页也看不见》</a>是同一类问题：操作顺序悄悄改变了结果的含义，而界面没有把这件事说出来。</p>
+<h2>病根：先到先得冒充了去重</h2>
+<p>重叠输入本身没有错。真实资料里，同一账号导两次、期间交叠、同一张票出现在两份明细里，都是常态。错的是把三种情况压成了一种处理：</p>
+<ol><li>完全重复：同一笔记录出现两次，去掉一份是对的。</li><li>部分重叠：一份是另一份的子集或交集，正确结果是逐笔取并集，而不是整份取先到的一份。短表先读时，完整表里多出的部分被当成重复跳过，汇总就少了那一截。</li><li>同键异值：同一个票号、两个金额。这不是重复，是冲突。冲突没有资格被任何一方静默胜出，它应该被标出来，交给人判断。</li></ol>
+<p>「先读到的留下、后读到的跳过」对第一种情况成立，对第二种会丢数，对第三种会掩盖冲突。而文件读取顺序通常由文件名、目录遍历或导入次序决定，没有任何业务含义。让它决定金额，等于让文件名排序替业务规则投票。</p>
+<h2>修法：顺序与结果解耦</h2>
+<p>当时定下的验收口径有三条，程序尚未按此修改，先记在这里作为标准：</p>
+<ol><li>先归一集合，再算金额：所有输入先按逐笔身份合并成一个集合，重叠部分只计一次，合并结果与读取顺序无关，之后才做汇总。</li><li>同键异值标冲突：票号相同、金额不同，不取先到值，不取较大值，在汇总层明确标为冲突，冲突未解时汇总要带标记。</li><li>提示跟到结论层：跳过了什么、冲突了什么，要出现在呈现金额的那一层，而不是只藏在折叠详情里。看结论的人必须同时看到结论的保留意见。</li></ol>
+<p>验收方法也随之明确：<strong>换序测试</strong>。同一批输入，任意打乱文件名和导入顺序，汇总数字必须逐项不变；构造同键异值输入，汇总必须报冲突而不是给出一个数。这类测试不需要真实数据，合成输入就够，而它恰好是最容易被漏掉的一类：功能测试验的是「算得对不对」，换序测试验的是「换个顺序还对不对」。</p>
+<h2>小结</h2>
+<p>金额类系统有一条朴素的不变式：输入集合相同，结论相同。文件名、导入次序、目录遍历顺序都不该进入结论。去重解决重复，并集解决重叠，冲突标记解决同键异值，三件事分开，顺序自然退出。下次汇总数字看起来干净时，先问一句：把文件换个顺序读，这个数还在吗？</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "文件名换个顺序，金额就变了", "en": "Swap Two Filenames, and the Amount Changes"}, "body": {"zh": "<p>结论先说：同一批输入文件，只是读取顺序不同，算出的金额就不该不同。顺序是实现细节，不是业务规则。一旦金额跟着顺序走，说明去重逻辑把「先读到」当成了「以它为准」，而这条规则从没有人批准过。</p>\n<h2>反例：交换两个文件名</h2>\n<p>2026-12-23，在一个风控尽调工作台上用合成输入做实测。同一个目录里放两份同账号、期间重叠的银行流水：一份短表，一份完整表。只交换两个文件名，让程序换一个顺序读，流入汇总就从 12,000 元变成 14,000 元。</p>\n<p>另一组同样成立：两份开票明细里，同一个票号对应两个不同金额。对调文件名后，未税汇总跟着先读到的那个值走。先读哪份，结论就是哪份的。</p>\n<p>更麻烦的是提示的位置。原始档案的折叠详情里有跳过提示，说明有内容被去重跳过了；但收入核验的汇总层没有同时呈现。看汇总的人只看到一个干净的数字，看不到这个数字背后跳过了什么、冲突了什么。数字越干净，越容易被当成定论。</p>\n<p>这和<a href=\"/writing/101-truncated-before-filtered\">第 101 篇《先截断再筛选，翻到末页也看不见》</a>是同一类问题：操作顺序悄悄改变了结果的含义，而界面没有把这件事说出来。</p>\n<h2>病根：先到先得冒充了去重</h2>\n<p>重叠输入本身没有错。真实资料里，同一账号导两次、期间交叠、同一张票出现在两份明细里，都是常态。错的是把三种情况压成了一种处理：</p>\n<ol><li>完全重复：同一笔记录出现两次，去掉一份是对的。</li><li>部分重叠：一份是另一份的子集或交集，正确结果是逐笔取并集，而不是整份取先到的一份。短表先读时，完整表里多出的部分被当成重复跳过，汇总就少了那一截。</li><li>同键异值：同一个票号、两个金额。这不是重复，是冲突。冲突没有资格被任何一方静默胜出，它应该被标出来，交给人判断。</li></ol>\n<p>「先读到的留下、后读到的跳过」对第一种情况成立，对第二种会丢数，对第三种会掩盖冲突。而文件读取顺序通常由文件名、目录遍历或导入次序决定，没有任何业务含义。让它决定金额，等于让文件名排序替业务规则投票。</p>\n<h2>修法：顺序与结果解耦</h2>\n<p>当时定下的验收口径有三条，程序尚未按此修改，先记在这里作为标准：</p>\n<ol><li>先归一集合，再算金额：所有输入先按逐笔身份合并成一个集合，重叠部分只计一次，合并结果与读取顺序无关，之后才做汇总。</li><li>同键异值标冲突：票号相同、金额不同，不取先到值，不取较大值，在汇总层明确标为冲突，冲突未解时汇总要带标记。</li><li>提示跟到结论层：跳过了什么、冲突了什么，要出现在呈现金额的那一层，而不是只藏在折叠详情里。看结论的人必须同时看到结论的保留意见。</li></ol>\n<p>验收方法也随之明确：<strong>换序测试</strong>。同一批输入，任意打乱文件名和导入顺序，汇总数字必须逐项不变；构造同键异值输入，汇总必须报冲突而不是给出一个数。这类测试不需要真实数据，合成输入就够，而它恰好是最容易被漏掉的一类：功能测试验的是「算得对不对」，换序测试验的是「换个顺序还对不对」。</p>\n<h2>小结</h2>\n<p>金额类系统有一条朴素的不变式：输入集合相同，结论相同。文件名、导入次序、目录遍历顺序都不该进入结论。去重解决重复，并集解决重叠，冲突标记解决同键异值，三件事分开，顺序自然退出。下次汇总数字看起来干净时，先问一句：把文件换个顺序读，这个数还在吗？</p>", "en": "<blockquote>Column: Build Log ｜ Collection: Engineering ｜ Source: File-order counterexample from a risk due-diligence workbench (2026-12-23, desensitized) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: given the same set of input files, a different read order must not produce a different amount. Order is an implementation detail, not a business rule. Once an amount follows the order, the deduplication logic has promoted &quot;read first&quot; into &quot;wins&quot; — a rule nobody ever approved.</p>\n<h2>The counterexample: swapping two filenames</h2>\n<p>On 2026-12-23, a risk due-diligence workbench was tested with synthetic inputs. One folder held two bank statements for the same account with overlapping periods: a short table and a complete one. Swapping the two filenames, so the program read them in the other order, moved the inflow total from 12,000 yuan to 14,000 yuan.</p>\n<p>A second case held too: in two invoicing detail files, the same invoice number carried two different amounts. After swapping filenames, the pre-tax total followed whichever value was read first. Whichever file came first became the conclusion.</p>\n<p>Worse was where the warning lived. The folded detail view of the source archive showed a skip notice, saying some content had been deduplicated away; the income-verification summary layer did not show it at the same time. Whoever reads the summary sees one clean number, with no sign of what was skipped or conflicted behind it. The cleaner the number, the more easily it is taken as settled.</p>\n<p>This is the same class of problem as <a href=\"/writing/101-truncated-before-filtered\">article 101, &quot;Truncated Before Filtered&quot;</a>: operation order quietly changes what the result means, and the interface never says so.</p>\n<h2>The root cause: first-come impersonating deduplication</h2>\n<p>Overlapping inputs are not themselves wrong. In real material, the same account exported twice, overlapping periods, and one invoice appearing in two detail files are all normal. The mistake is compressing three situations into one treatment:</p>\n<ol><li>Exact duplicates: the same record appears twice; dropping one copy is right.</li><li>Partial overlap: one file is a subset or intersection of another; the correct result is a per-record union, not taking whichever whole file arrived first. When the short table is read first, the extra part of the complete table is skipped as duplicate, and the total loses that slice.</li><li>Same key, different value: one invoice number, two amounts. That is not duplication; it is a conflict. A conflict has no right to be silently won by either side; it should be flagged for a human to judge.</li></ol>\n<p>&quot;Keep the first read, skip the rest&quot; works for the first case, loses numbers in the second, and hides conflicts in the third. File read order is usually decided by filenames, directory traversal, or import sequence — none of which carry business meaning. Letting it decide amounts lets filename sorting vote in place of business rules.</p>\n<h2>The fix: decouple order from result</h2>\n<p>Three acceptance criteria were set at the time; the program had not yet been changed to meet them, so they are recorded here as the standard:</p>\n<ol><li>Normalize the set before computing: merge all inputs by per-record identity into one set, counting overlaps once, with the merged result independent of read order; only then summarize.</li><li>Flag same-key conflicts: same invoice number, different amount — take neither the first value nor the larger one; mark the conflict explicitly at the summary layer, and keep the mark on the total until it is resolved.</li><li>Carry notices to the conclusion layer: what was skipped and what conflicted must appear where the amount is presented, not only inside folded detail. Whoever sees the conclusion must see its reservations at the same time.</li></ol>\n<p>The acceptance test follows: a <strong>permutation test</strong>. The same inputs, with filenames and import order shuffled arbitrarily, must yield identical totals item by item; a constructed same-key-different-value input must report a conflict instead of producing a number. This needs no real data — synthetic inputs suffice — and it is exactly the kind most easily missed: functional tests check whether the computation is right; permutation tests check whether it stays right in another order.</p>\n<h2>Summary</h2>\n<p>Amount systems have a plain invariant: same input set, same conclusion. Filenames, import sequence, and directory traversal order should never enter the conclusion. Deduplication handles duplicates, union handles overlap, conflict flags handle same-key-different-value; separate the three, and order exits on its own. Next time a total looks clean, ask first: read the files in another order — is this number still there?</p>"}, "prev": {"url": "/writing/111-filler-changes-costume", "t": {"zh": "凑数会换马甲：简报的类别也要设上限", "en": "Filler Changes Costume: Cap the Categories, Not Just the Items"}}, "next": {"url": "/writing/15-ui-claims-proof", "t": {"zh": "界面只讲能证明的话", "en": "UI Should Only Claim What's Proven"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"实验日志", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Lab Log", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
