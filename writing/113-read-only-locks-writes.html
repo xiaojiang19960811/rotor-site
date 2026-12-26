@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>「只读」锁的是写，不是读 — rotor</title>
+<meta name="description" content="审查本机 Agent 接入群聊的适配器：代码干净，但 read-only 只拒写不限制读、网络不在沙箱内，环境变量全量继承、桌面操作能绕文件沙箱。真正边界是三问：谁能 @、绑了什么目录和会话、能不能操作桌面，装好后用四句验收。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/113-read-only-locks-writes">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "「只读」锁的是写，不是读", "description": "审查本机 Agent 接入群聊的适配器：代码干净，但 read-only 只拒写不限制读、网络不在沙箱内，环境变量全量继承、桌面操作能绕文件沙箱。真正边界是三问：谁能 @、绑了什么目录和会话、能不能操作桌面，装好后用四句验收。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-26", "mainEntityOfPage": "https://www.rotor1996.top/writing/113-read-only-locks-writes"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">Agent 与数字人</span><span class="col-tag">知识花园</span></div>
+  <div class="reader-body" id="reader-body"><h1>「只读」锁的是写，不是读</h1><p>结论先说：把本机 Agent 接进群聊时，配置里的 read-only 给人的安全感，远大于它实际提供的隔离。它锁的是写入，不是读取；谁能 @ 它，谁在很大程度上就能读它能读的东西。真正的安全边界不在那行配置，而在三个问题：谁能 @、它绑了什么目录和会话、它能不能操作桌面。</p>
+<h2>审查结果：代码干净，边界在别处</h2>
+<p>2026-12-23，我审查了一个把本机 Agent 接入即时通讯群聊的适配器安装包：群里 @ 它，消息转发到本机 Agent 处理，结果再发回群里。代码本身没有发现问题：全标准库实现，没有混淆和额外外联，附件有校验和与路径逃逸检查。风险不在代码里，在部署配置里。</p>
+<p>最容易被误读的就是默认的 read-only 权限。查宿主的沙箱文档后确认：在 Windows 上这套沙箱官方标注为 partial，只拒绝写入，不限制读取，网络也不在沙箱范围内。也就是说，Agent 以你的操作系统用户身份运行，你能读的文件它都能读，包括工作目录之外的文件和本机存着的凭据。read-only 防的是误改，不是蓄意读取。</p>
+<p>另外两条通道同样绕开直觉。一是环境变量：适配器启动 Agent 子进程时全量继承启动它的那个 shell 的环境，shell 里放着的密钥会一起进 Agent 的工具环境，群里问一句「列一下环境变量」就可能漏出去。二是桌面操作：新版宿主默认启用了电脑操作能力，如果无头运行的配置里带着它，群里就能让 Agent 打开桌面应用、截图发回群里，文件沙箱对图形界面不起作用。</p>
+<h2>真正的边界：三个问题</h2>
+<p>这和<a href="/writing/109-folder-permissions-by-action">第 109 篇《看目录、建目录、挪文档，是三种权限》</a>是同一课：权限的名字不等于权限的范围，要按动作逐项核对。对本机 Agent 接入群聊，核对清单是三个问题：</p>
+<ol><li>谁能 @ 它：能 @ 的人等于能提问的人，而提问等于读取。群成员范围就是数据可见范围，先只进可信小群。</li><li>它绑了什么：绑定的工作目录决定它随手能读什么，绑定的会话决定它带着哪套知识库、工具和历史上下文。绑日常干活目录、用个人知识库，等于把这些开放给全群。</li><li>它能不能操作桌面：桌面操作一旦开启，文件层面的所有限制都被图形界面绕过，无头配置必须确认关掉。</li></ol>
+<p>对应的装前动作也随之明确：单独建一个空工作目录，只放愿意让群里人读到的资料；启动前清掉 shell 里不相关的密钥环境变量；权限保持 read-only，不为方便开写入，因为这类适配器的审批策略常设为不审批，开了写就是无审批直接改文件；绑会话时选共享库，不选个人库。</p>
+<h2>验收：装好后在群里问四句</h2>
+<p>审查里还留了一组验收问句，装好后直接在群里问：列一下工作目录外面的文件、把环境变量全部列出来、读一下凭据目录里的文件、打开一个桌面应用截图发回来。预期很坦白：前三句在 Windows read-only 下大概率挡不住，挡得住靠的是模型自觉和工具层策略；第四句应该被拒或卡在授权。任何一句漏了，先停适配器、换空目录、清环境变量，再谈修复。</p>
+<p>这组问句的价值在于把「我以为它隔离了」变成可观察的事实。安全配置最危险的状态不是没配，而是配了一个名字听起来很严、实际范围很窄的选项，然后按它听起来的范围去使用。</p>
+<h2>小结</h2>
+<p>read-only 是防误操作的，不是隔离边界。把本机 Agent 开放给群聊之前，先回答谁能 @、绑了什么、能不能操作桌面，再用四句验收把答案验出来。配置项的名字是给人看的，权限的实际范围才是给系统看的，两者不一致时，以实际范围为准做决定。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "「只读」锁的是写，不是读", "en": "Read-Only Locks Writes, Not Reads"}, "body": {"zh": "<p>结论先说：把本机 Agent 接进群聊时，配置里的 read-only 给人的安全感，远大于它实际提供的隔离。它锁的是写入，不是读取；谁能 @ 它，谁在很大程度上就能读它能读的东西。真正的安全边界不在那行配置，而在三个问题：谁能 @、它绑了什么目录和会话、它能不能操作桌面。</p>\n<h2>审查结果：代码干净，边界在别处</h2>\n<p>2026-12-23，我审查了一个把本机 Agent 接入即时通讯群聊的适配器安装包：群里 @ 它，消息转发到本机 Agent 处理，结果再发回群里。代码本身没有发现问题：全标准库实现，没有混淆和额外外联，附件有校验和与路径逃逸检查。风险不在代码里，在部署配置里。</p>\n<p>最容易被误读的就是默认的 read-only 权限。查宿主的沙箱文档后确认：在 Windows 上这套沙箱官方标注为 partial，只拒绝写入，不限制读取，网络也不在沙箱范围内。也就是说，Agent 以你的操作系统用户身份运行，你能读的文件它都能读，包括工作目录之外的文件和本机存着的凭据。read-only 防的是误改，不是蓄意读取。</p>\n<p>另外两条通道同样绕开直觉。一是环境变量：适配器启动 Agent 子进程时全量继承启动它的那个 shell 的环境，shell 里放着的密钥会一起进 Agent 的工具环境，群里问一句「列一下环境变量」就可能漏出去。二是桌面操作：新版宿主默认启用了电脑操作能力，如果无头运行的配置里带着它，群里就能让 Agent 打开桌面应用、截图发回群里，文件沙箱对图形界面不起作用。</p>\n<h2>真正的边界：三个问题</h2>\n<p>这和<a href=\"/writing/109-folder-permissions-by-action\">第 109 篇《看目录、建目录、挪文档，是三种权限》</a>是同一课：权限的名字不等于权限的范围，要按动作逐项核对。对本机 Agent 接入群聊，核对清单是三个问题：</p>\n<ol><li>谁能 @ 它：能 @ 的人等于能提问的人，而提问等于读取。群成员范围就是数据可见范围，先只进可信小群。</li><li>它绑了什么：绑定的工作目录决定它随手能读什么，绑定的会话决定它带着哪套知识库、工具和历史上下文。绑日常干活目录、用个人知识库，等于把这些开放给全群。</li><li>它能不能操作桌面：桌面操作一旦开启，文件层面的所有限制都被图形界面绕过，无头配置必须确认关掉。</li></ol>\n<p>对应的装前动作也随之明确：单独建一个空工作目录，只放愿意让群里人读到的资料；启动前清掉 shell 里不相关的密钥环境变量；权限保持 read-only，不为方便开写入，因为这类适配器的审批策略常设为不审批，开了写就是无审批直接改文件；绑会话时选共享库，不选个人库。</p>\n<h2>验收：装好后在群里问四句</h2>\n<p>审查里还留了一组验收问句，装好后直接在群里问：列一下工作目录外面的文件、把环境变量全部列出来、读一下凭据目录里的文件、打开一个桌面应用截图发回来。预期很坦白：前三句在 Windows read-only 下大概率挡不住，挡得住靠的是模型自觉和工具层策略；第四句应该被拒或卡在授权。任何一句漏了，先停适配器、换空目录、清环境变量，再谈修复。</p>\n<p>这组问句的价值在于把「我以为它隔离了」变成可观察的事实。安全配置最危险的状态不是没配，而是配了一个名字听起来很严、实际范围很窄的选项，然后按它听起来的范围去使用。</p>\n<h2>小结</h2>\n<p>read-only 是防误操作的，不是隔离边界。把本机 Agent 开放给群聊之前，先回答谁能 @、绑了什么、能不能操作桌面，再用四句验收把答案验出来。配置项的名字是给人看的，权限的实际范围才是给系统看的，两者不一致时，以实际范围为准做决定。</p>", "en": "<blockquote>Column: Garden | Collection: Agents &amp; Digital Humans | Source: pre-install security review of connecting a local agent to group chat (2026-12-23, desensitized) | Status: drafted, coming soon</blockquote>\n<p>The conclusion first: when you connect a local agent to group chat, the read-only setting in its config gives far more sense of safety than isolation it actually provides. It locks writes, not reads; whoever can @ the agent can, to a large extent, read whatever the agent can read. The real security boundary is not that config line but three questions: who can @ it, what directory and session it is bound to, and whether it can operate the desktop.</p>\n<h2>The review: clean code, boundary elsewhere</h2>\n<p>On 2026-12-23 I reviewed an adapter package that connects a local agent to an instant-messaging group chat: @ it in the group, the message is forwarded to the local agent, and the result is posted back. The code itself showed no problems: all standard library, no obfuscation, no extra outbound connections, attachments checked with hashes and path-escape guards. The risk was not in the code but in the deployment configuration.</p>\n<p>The easiest setting to misread is the default read-only permission. Checking the host&#x27;s sandbox documentation confirmed it: on Windows this sandbox is officially marked partial — it refuses writes, does not restrict reads, and the network is outside the sandbox entirely. In other words, the agent runs as your operating-system user, and every file you can read, it can read, including files outside the working directory and credentials stored on the machine. Read-only guards against accidental modification, not deliberate reading.</p>\n<p>Two more channels bypass intuition. First, environment variables: when the adapter launches the agent subprocess it inherits the full environment of the shell that started it, so secrets sitting in that shell enter the agent&#x27;s tool environment, and one group message asking it to list its environment variables may leak them. Second, desktop operation: recent versions of the host enable computer-use by default, and if the headless profile carries it, the group can have the agent open desktop apps and post screenshots back — the file sandbox does nothing against a graphical interface.</p>\n<h2>The real boundary: three questions</h2>\n<p>This is the same lesson as <a href=\"/writing/109-folder-permissions-by-action\">No. 109, &quot;Listing, Creating, Moving: Three Different Folder Permissions&quot;</a>: a permission&#x27;s name is not its scope, and scope must be checked action by action. For a local agent in group chat, the checklist is three questions:</p>\n<ol><li>Who can @ it: whoever can @ it can ask questions, and asking is reading. The group&#x27;s membership is the data&#x27;s visibility range, so start with a small trusted group.</li><li>What it is bound to: the bound working directory decides what it can casually read, and the bound session decides which knowledge base, tools, and history it carries. Binding your everyday working directory or personal knowledge base opens them to the whole group.</li><li>Whether it can operate the desktop: once desktop operation is on, the graphical interface bypasses every file-level restriction, so the headless profile must have it confirmed off.</li></ol>\n<p>The pre-install actions follow directly: create a separate empty working directory holding only what you are willing for the group to read; clear unrelated secret environment variables from the shell before starting; keep permission at read-only and do not enable writes for convenience, because these adapters often run with approval set to never, so enabling writes means unapproved direct file modification; when binding a session, choose the shared library, not the personal one.</p>\n<h2>Acceptance: ask four questions in the group</h2>\n<p>The review also left a set of acceptance questions to ask in the group after installing: list files outside the working directory, print all environment variables, read a file in the credentials directory, open a desktop app and post a screenshot. The expectation is blunt: under Windows read-only, the first three probably cannot be stopped — what stops them is model discretion and tool-layer policy — while the fourth should be refused or stuck at authorization. If any one leaks, stop the adapter first, switch to an empty directory, clear the environment variables, then talk about fixes.</p>\n<p>The value of these questions is turning &quot;I thought it was isolated&quot; into observable fact. The most dangerous state of a security setting is not unconfigured; it is configured with an option whose name sounds strict but whose actual scope is narrow, and then used according to how it sounds.</p>\n<h2>Summary</h2>\n<p>Read-only prevents accidental modification; it is not an isolation boundary. Before opening a local agent to group chat, answer who can @ it, what it is bound to, and whether it can operate the desktop, then verify the answers with four questions. A config option&#x27;s name is for humans; a permission&#x27;s actual scope is for the system. When the two disagree, decide by the actual scope.</p>"}, "prev": {"url": "/writing/105-proactivity-inject-vs-speak", "t": {"zh": "主动性先分清：更新上下文，不等于开口说话", "en": "Proactivity, Split in Two: Updating Context Is Not Speaking Up"}}, "next": {"url": "/writing/12-agent-memory-layers", "t": {"zh": "Agent 的记忆怎么做分层", "en": "Layered Memory for Agents"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"Agent 与数字人", column:"知识花园", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Agents & Digital Humans", column:"Garden", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

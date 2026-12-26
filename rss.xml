@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>「只读」锁的是写，不是读</title>
+    <link>https://www.rotor1996.top/writing/113-read-only-locks-writes</link>
+    <guid>https://www.rotor1996.top/writing/113-read-only-locks-writes</guid>
+    <pubDate>Sat, 26 Dec 2026 00:00:00 GMT</pubDate>
+    <description>审查本机 Agent 接入群聊的适配器：代码干净，但 read-only 只拒写不限制读、网络不在沙箱内，环境变量全量继承、桌面操作能绕文件沙箱。真正边界是三问：谁能 @、绑了什么目录和会话、能不能操作桌面，装好后用四句验收。</description>
+  </item>
+  <item>
     <title>文件名换个顺序，金额就变了</title>
     <link>https://www.rotor1996.top/writing/112-file-order-changes-amount</link>
     <guid>https://www.rotor1996.top/writing/112-file-order-changes-amount</guid>
