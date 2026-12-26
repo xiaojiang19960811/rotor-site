@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配额靠人盯，人就成了网关 — rotor</title>
+<meta name="description" content="用量截图里一人一天约 10 亿 token、全池一周约 100 亿，工具调用与开发混用一 key 触发限流，异常全路由到名义维护者一人身上。规则进系统五条：key 拆分、硬上限、用量按人同步、429 告警发给用量的人、谁加配额谁解释用量。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/114-human-as-gateway">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "配额靠人盯，人就成了网关", "description": "用量截图里一人一天约 10 亿 token、全池一周约 100 亿，工具调用与开发混用一 key 触发限流，异常全路由到名义维护者一人身上。规则进系统五条：key 拆分、硬上限、用量按人同步、429 告警发给用量的人、谁加配额谁解释用量。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-27", "mainEntityOfPage": "https://www.rotor1996.top/writing/114-human-as-gateway"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">AI 基础设施</span><span class="col-tag">知识花园</span></div>
+  <div class="reader-body" id="reader-body"><h1>配额靠人盯，人就成了网关</h1><p>结论先说：一个团队的模型配额如果靠某个人盯着、加着、解释着，这个人就已经不是维护者，而是系统里最脆弱的一个组件：人肉网关。配额问题表面是额度不够，实质是规则没有进系统：谁在用、用到哪、超了谁负责，全靠人传话，冲突只是迟早的事。</p>
+<h2>现场：用量翻倍，责任单点</h2>
+<p>2026-12-25 的用量截图里，有几个数字值得记下来：单个同事一天约消耗 10 亿 token，整个用量池一周约 100 亿 token。数字本身不是问题，问题在结构：工具调用和日常开发混用同一把 key，一处跑量就触发限流，其他人跟着被卡；限流发生了，先被找到的是名义上的维护者；要加配额、要向财务解释用量，也都先找到同一个人。</p>
+<p>而这个人并不是唯一能操作后台的人。能操作的人有好几个，出问题时被找的只有一个。名义维护和实际可操作人不一致，责任与权限不对等，这才是那天沟通里最累的部分：不是额度不够，是每一次异常都要靠人肉路由到同一个人身上，再由这个人去教、去催、去解释。</p>
+<p>把这件事拆开看，其实是四件本该由系统承担的事，全压在了人身上：</p>
+<ol><li>发现异常：靠人看截图，而不是系统告警。</li><li>定位来源：靠人问是谁在跑，而不是按 key 和人拆开的用量记录。</li><li>调整额度：靠人手动加，而不是预先定好的上限和审批。</li><li>解释成本：靠人向财务说明，而不是一份按人同步的用量报表。</li></ol>
+<p>人做这四件事，必然又慢又委屈：慢是因为人不在场系统就停摆，委屈是因为解释的成本和消耗的额度不在同一个人身上。</p>
+<h2>规则进系统，人退出路由</h2>
+<p>那天备好的一页规则，核心就五条，每条对应把一件人肉的事还给系统：</p>
+<ol><li>key 强制拆分：工具调用和开发各用各的 key，一处跑量只卡自己，不拖全池。</li><li>配额设硬上限：上限写在系统里，超了就停，不靠人临时判断该不该加。</li><li>用量按人同步：谁用了多少，报表自动可见，不需要谁去问、谁去汇总。</li><li>限流自动告警：触发 429 时告警发给用量的人，而不是发给维护者。</li><li>谁加配额谁解释用量：加额度的动作和解释成本的责任绑在同一个人身上。</li></ol>
+<p>这五条里没有一条是技术难题，难的是把「找人」换成「看规则」。这和<a href="/writing/111-filler-changes-costume">第 111 篇《凑数会换马甲：简报的类别也要设上限》</a>是同一课：上限不写进系统，就会以别的形式冒出来。简报里冒出来的是凑数条目，配额里冒出来的是人肉网关。</p>
+<p>还有一条容易被忽略：规则要在冲突之前定。冲突当下谈规则，每一条都像针对某个人；平时把上限、拆分、告警定好，冲突时执行的只是事先的约定。规则的说服力来自它定下的时机，不来自它写得多对。</p>
+<h2>验收：维护者休假一周</h2>
+<p>这类规则好不好验收，不用看文档，看一个场景：维护者休假一周，系统会不会自己转。有人跑量，key 拆分让影响只落在他自己身上；额度见底，硬上限先停，告警发到他本人；财务问成本，按人同步的报表直接给出答案；真要加额度，加的人自己走审批、自己解释。四件事都不需要那个特定的人在场，规则才算进了系统。</p>
+<p>反过来，只要还有一件事必须等某个人上线处理，那个人就还是网关，只是没写在架构图里。架构图里没画的组件最危险：它没有冗余、没有告警、没有值班表，唯一的监控方式是它自己喊累。</p>
+<h2>小结</h2>
+<p>配额靠人盯，人就成了网关：发现、定位、调整、解释全压在一个人身上，责任与权限还不对等。解法不是把额度加得更大，而是把规则写进系统：key 拆分、硬上限、用量按人可见、告警发给用量的人、谁加配额谁解释。系统能自己转，人才退出路由。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "配额靠人盯，人就成了网关", "en": "When Quotas Depend on a Person Watching, That Person Becomes the Gateway"}, "body": {"zh": "<p>结论先说：一个团队的模型配额如果靠某个人盯着、加着、解释着，这个人就已经不是维护者，而是系统里最脆弱的一个组件：人肉网关。配额问题表面是额度不够，实质是规则没有进系统：谁在用、用到哪、超了谁负责，全靠人传话，冲突只是迟早的事。</p>\n<h2>现场：用量翻倍，责任单点</h2>\n<p>2026-12-25 的用量截图里，有几个数字值得记下来：单个同事一天约消耗 10 亿 token，整个用量池一周约 100 亿 token。数字本身不是问题，问题在结构：工具调用和日常开发混用同一把 key，一处跑量就触发限流，其他人跟着被卡；限流发生了，先被找到的是名义上的维护者；要加配额、要向财务解释用量，也都先找到同一个人。</p>\n<p>而这个人并不是唯一能操作后台的人。能操作的人有好几个，出问题时被找的只有一个。名义维护和实际可操作人不一致，责任与权限不对等，这才是那天沟通里最累的部分：不是额度不够，是每一次异常都要靠人肉路由到同一个人身上，再由这个人去教、去催、去解释。</p>\n<p>把这件事拆开看，其实是四件本该由系统承担的事，全压在了人身上：</p>\n<ol><li>发现异常：靠人看截图，而不是系统告警。</li><li>定位来源：靠人问是谁在跑，而不是按 key 和人拆开的用量记录。</li><li>调整额度：靠人手动加，而不是预先定好的上限和审批。</li><li>解释成本：靠人向财务说明，而不是一份按人同步的用量报表。</li></ol>\n<p>人做这四件事，必然又慢又委屈：慢是因为人不在场系统就停摆，委屈是因为解释的成本和消耗的额度不在同一个人身上。</p>\n<h2>规则进系统，人退出路由</h2>\n<p>那天备好的一页规则，核心就五条，每条对应把一件人肉的事还给系统：</p>\n<ol><li>key 强制拆分：工具调用和开发各用各的 key，一处跑量只卡自己，不拖全池。</li><li>配额设硬上限：上限写在系统里，超了就停，不靠人临时判断该不该加。</li><li>用量按人同步：谁用了多少，报表自动可见，不需要谁去问、谁去汇总。</li><li>限流自动告警：触发 429 时告警发给用量的人，而不是发给维护者。</li><li>谁加配额谁解释用量：加额度的动作和解释成本的责任绑在同一个人身上。</li></ol>\n<p>这五条里没有一条是技术难题，难的是把「找人」换成「看规则」。这和<a href=\"/writing/111-filler-changes-costume\">第 111 篇《凑数会换马甲：简报的类别也要设上限》</a>是同一课：上限不写进系统，就会以别的形式冒出来。简报里冒出来的是凑数条目，配额里冒出来的是人肉网关。</p>\n<p>还有一条容易被忽略：规则要在冲突之前定。冲突当下谈规则，每一条都像针对某个人；平时把上限、拆分、告警定好，冲突时执行的只是事先的约定。规则的说服力来自它定下的时机，不来自它写得多对。</p>\n<h2>验收：维护者休假一周</h2>\n<p>这类规则好不好验收，不用看文档，看一个场景：维护者休假一周，系统会不会自己转。有人跑量，key 拆分让影响只落在他自己身上；额度见底，硬上限先停，告警发到他本人；财务问成本，按人同步的报表直接给出答案；真要加额度，加的人自己走审批、自己解释。四件事都不需要那个特定的人在场，规则才算进了系统。</p>\n<p>反过来，只要还有一件事必须等某个人上线处理，那个人就还是网关，只是没写在架构图里。架构图里没画的组件最危险：它没有冗余、没有告警、没有值班表，唯一的监控方式是它自己喊累。</p>\n<h2>小结</h2>\n<p>配额靠人盯，人就成了网关：发现、定位、调整、解释全压在一个人身上，责任与权限还不对等。解法不是把额度加得更大，而是把规则写进系统：key 拆分、硬上限、用量按人可见、告警发给用量的人、谁加配额谁解释。系统能自己转，人才退出路由。</p>", "en": "<blockquote>Column: Knowledge Garden ｜ Collection: Infrastructure &amp; Gateway ｜ Source: Team model-usage conflict review (2026-12-25, desensitized) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: if a team&#x27;s model quota depends on one person watching it, topping it up, and explaining it, that person is no longer a maintainer. They are the most fragile component in the system: a human gateway. A quota problem looks like not enough allowance; in substance it is rules that never entered the system. Who is using it, where it went, and who answers for overruns all travel by word of mouth, so conflict is only a matter of time.</p>\n<h2>The scene: usage doubles, responsibility stays single-point</h2>\n<p>The usage screenshots from 2026-12-25 carry a few numbers worth keeping: one colleague consumed roughly a billion tokens in a day, and the whole pool roughly ten billion in a week. The numbers are not the problem; the structure is. Tool calls and everyday development shared a single key, so one heavy run tripped rate limiting and everyone else got stuck with it. When limiting hit, the first person found was the nominal maintainer. Raising the quota and explaining usage to finance also landed on the same person first.</p>\n<p>Yet that person was not the only one who could operate the backend. Several people could; only one got found when something broke. Nominal maintenance and actual operability did not match, and responsibility did not match permission. That mismatch was the exhausting part of the conversation that day: not that the allowance was small, but that every anomaly had to be routed by hand to the same person, who then had to teach, chase, and explain.</p>\n<p>Taken apart, four jobs that belong to the system were all resting on a person:</p>\n<ol><li>Detecting anomalies: by someone reading screenshots, not by system alerts.</li><li>Locating the source: by asking who was running what, not from usage records split by key and person.</li><li>Adjusting the allowance: by manual top-ups, not by preset caps and approval.</li><li>Explaining the cost: by a person briefing finance, not by a per-person usage report.</li></ol>\n<p>A person doing these four jobs is inevitably slow and aggrieved: slow because the system stalls when they are absent, aggrieved because the cost of explaining and the quota being consumed sit on different people.</p>\n<h2>Rules into the system, the person out of the routing</h2>\n<p>The one-page rule set prepared that day has five lines, each returning one manual job to the system:</p>\n<ol><li>Keys must be split: tool calls and development get separate keys, so one heavy run only blocks itself, not the whole pool.</li><li>Quotas get hard caps: the cap lives in the system and stops usage when reached, instead of relying on someone&#x27;s in-the-moment judgment about topping up.</li><li>Usage syncs per person: who used how much is visible in a report automatically, with nobody asking or aggregating.</li><li>Rate limiting alerts automatically: when a 429 fires, the alert goes to the person consuming, not to the maintainer.</li><li>Whoever raises a quota explains the usage: the act of raising and the duty of explaining cost bind to the same person.</li></ol>\n<p>None of the five is a technical challenge. The hard part is replacing &quot;find a person&quot; with &quot;read the rule.&quot; It is the same lesson as <a href=\"/writing/111-filler-changes-costume\">article 111, &quot;Filler Changes Costume: Briefing Categories Need Caps Too&quot;</a>: a cap not written into the system reappears in another form. In a briefing it reappears as filler items; in quotas it reappears as a human gateway.</p>\n<p>One more easily missed point: rules must be set before the conflict. Negotiated during a conflict, every line reads as aimed at someone; set in calm times, caps, splits, and alerts are simply prior agreements being executed. A rule&#x27;s persuasiveness comes from when it was set, not from how correct it is.</p>\n<h2>Acceptance: the maintainer takes a week off</h2>\n<p>Whether rules like these work needs no document review, just one scenario: the maintainer takes a week off, and does the system keep turning on its own? Someone runs heavy, and split keys keep the impact on themselves. The allowance runs out, the hard cap stops it first, and the alert reaches the consumer. Finance asks about cost, and the per-person report answers directly. A quota genuinely needs raising, and the person raising it walks the approval and does the explaining. None of the four jobs needs that particular person present; only then have the rules entered the system.</p>\n<p>Conversely, as long as one job must wait for a specific person to come online, that person is still the gateway, just not drawn on the architecture diagram. Components missing from the diagram are the most dangerous: no redundancy, no alerting, no on-call rota. Their only monitoring is themselves saying they are tired.</p>\n<h2>Summary</h2>\n<p>When quotas depend on a person watching, that person becomes the gateway: detection, location, adjustment, and explanation all rest on one pair of shoulders, with responsibility and permission out of alignment. The fix is not a bigger allowance but rules written into the system: split keys, hard caps, per-person usage visibility, alerts to the consumer, and whoever raises a quota explains it. When the system turns on its own, the person exits the routing.</p>"}, "prev": {"url": "/writing/08-selfhost-video-models", "t": {"zh": "部署开源视频模型前，先看三条边界", "en": "Before Self-Hosting Open Video Models"}}, "next": {"url": "/writing/13-calling-ai-apis", "t": {"zh": "调 AI 接口，不能只看“通没通”", "en": "Calling AI APIs: Beyond “It Works”"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"AI 基础设施", column:"知识花园", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"AI Infrastructure", column:"Garden", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>配额靠人盯，人就成了网关</title>
+    <link>https://www.rotor1996.top/writing/114-human-as-gateway</link>
+    <guid>https://www.rotor1996.top/writing/114-human-as-gateway</guid>
+    <pubDate>Sun, 27 Dec 2026 00:00:00 GMT</pubDate>
+    <description>用量截图里一人一天约 10 亿 token、全池一周约 100 亿，工具调用与开发混用一 key 触发限流，异常全路由到名义维护者一人身上。规则进系统五条：key 拆分、硬上限、用量按人同步、429 告警发给用量的人、谁加配额谁解释用量。</description>
+  </item>
+  <item>
     <title>「只读」锁的是写，不是读</title>
     <link>https://www.rotor1996.top/writing/113-read-only-locks-writes</link>
     <guid>https://www.rotor1996.top/writing/113-read-only-locks-writes</guid>
