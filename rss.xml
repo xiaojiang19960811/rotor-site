@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>脚本能跑，不等于方法能传</title>
+    <link>https://www.rotor1996.top/writing/115-skill-script-to-rules</link>
+    <guid>https://www.rotor1996.top/writing/115-skill-script-to-rules</guid>
+    <pubDate>Mon, 28 Dec 2026 00:00:00 GMT</pubDate>
+    <description>信审同事用电子表格加自写财报 Skill 已能做大部分分析，但公式脚本导入工作台时只读了说明、未注册为工具，口径埋在代码里不可审、版本不可管、底稿不可复现。解法：口径抽成声明式规则、版本化分发、底稿钉版本、更新确认留痕，工作台只管底稿、证据、权限、串联；个人经验进提示层，正式判定进规则层。</description>
+  </item>
+  <item>
     <title>配额靠人盯，人就成了网关</title>
     <link>https://www.rotor1996.top/writing/114-human-as-gateway</link>
     <guid>https://www.rotor1996.top/writing/114-human-as-gateway</guid>

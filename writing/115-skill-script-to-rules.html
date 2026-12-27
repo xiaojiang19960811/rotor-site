@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>脚本能跑，不等于方法能传 — rotor</title>
+<meta name="description" content="信审同事用电子表格加自写财报 Skill 已能做大部分分析，但公式脚本导入工作台时只读了说明、未注册为工具，口径埋在代码里不可审、版本不可管、底稿不可复现。解法：口径抽成声明式规则、版本化分发、底稿钉版本、更新确认留痕，工作台只管底稿、证据、权限、串联；个人经验进提示层，正式判定进规则层。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/115-skill-script-to-rules">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "脚本能跑，不等于方法能传", "description": "信审同事用电子表格加自写财报 Skill 已能做大部分分析，但公式脚本导入工作台时只读了说明、未注册为工具，口径埋在代码里不可审、版本不可管、底稿不可复现。解法：口径抽成声明式规则、版本化分发、底稿钉版本、更新确认留痕，工作台只管底稿、证据、权限、串联；个人经验进提示层，正式判定进规则层。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-28", "mainEntityOfPage": "https://www.rotor1996.top/writing/115-skill-script-to-rules"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">Agent 与数字人</span><span class="col-tag">知识花园</span></div>
+  <div class="reader-body" id="reader-body"><h1>脚本能跑，不等于方法能传</h1><p>结论先说：一位专家把自己的方法写成 Skill、配上脚本，在自己手里跑得很好，不等于这套方法已经能传给团队。脚本是个人经验的执行形态，不是团队资产的形态。要让方法变成团队标准，中间还差一步：把藏在脚本里的口径抽成声明式规则，版本化分发，底稿钉住规则版本。</p>
+<h2>现场：Excel 加 Skill，已经能做大部分</h2>
+<p>2026-12-23 前后的一次讨论里，事实先摆清楚了：一位高度配合的信审同事，用电子表格加自己写的财报 Skill，已经能完成大部分财报分析。她想把这套方法分享给没有 AI 基础的同事，这才有了图形化工作台的定位：工作台给信审同事用，报告只是演示层。</p>
+<p>但把她的 Skill 接进工作台时，卡点立刻出现：交接包里的公式是 Python 脚本，客户端导入时只读了说明内容，相邻的脚本模块没有被注册成可运行的工具。包格式检查能通过，功能却没有真的接上。更麻烦的是口径方向：固定样本上有一千多个取数位置、五百多行检查可追溯，可换一个文件顺序，取到的就可能是另一年的金额，这正是<a href="/writing/112-file-order-changes-amount">第 112 篇《文件名换个顺序，金额就变了》</a>里那类反例。样本全过，也不能给真实解析背书。</p>
+<p>这不是谁写得不好。脚本在作者手里是对的，因为作者脑子里有一套没写下来的口径：哪一列是期末、哪个差额算异常、什么情况停下来问人。脚本执行的是这套口径，口径本身却不在脚本里，或者只以代码的形态存在，别人读不出来、审不了、也不敢改。</p>
+<h2>脚本形态的三个不可</h2>
+<p>把专家方法只以脚本形态交付，有三个结构性问题：</p>
+<ol><li>不可审：取数口径、勾稽公式、异常阈值全埋在代码里。业务上要确认「这条规则对不对」，先得有人把代码翻译回业务语言，审查成本高到没人审。</li><li>不可管：平台能登记一个独立技能，却管不了它的版本分发。谁在用哪一版、更新推给了谁、旧版要不要回退，全靠发文件和口头通知。</li><li>不可复现：一份底稿算完之后，规则悄悄更新了，三个月后有人问这份结论按什么口径算的，没人答得上来。结论还在，依据没了。</li></ol>
+<p>这三条和<a href="/writing/20-writing-skills">第 20 篇《Skill 怎么写才有人用》</a>是两个阶段的问题：那篇讲一个 Skill 怎么写才会被复用，这篇讲复用开始之后，方法怎么从个人手里交到团队手里。</p>
+<h2>抽成规则，壳和规则分开</h2>
+<p>讨论里定的方向是：Skill 抽成声明式规则文件，工作台只做壳。</p>
+<ol><li>规则声明化：取数口径、公式、阈值、提示文案分开声明成规则，不写成过程代码。业务审查看规则文件，不看脚本。</li><li>版本化分发：规则文件带版本号，经平台统一分发。更新是发新版，不是换文件；谁还没更新，平台看得见。</li><li>底稿钉版本：每份底稿记录它用的规则版本。规则升级不追改旧底稿，旧结论永远能说清按哪一版算的，更新要经确认并留痕。</li><li>壳只管四件事：底稿、证据、权限、串联。多个 Skill 以规则形态挂载进来，壳不重写任何一家的口径。</li></ol>
+<p>还有一条分级纪律：个人经验只决定提示和阅读顺序，不形成正式规则。专家觉得「先看这一项」的习惯可以进提示层，但要变成所有人必须执行的判定，必须走规则的审查和版本流程。提示和规则混在一起，团队标准就会被个人习惯悄悄改写，还没人察觉。</p>
+<h2>验收：换人、换版、回查</h2>
+<p>这套形态好不好，不看架构图，看三件事：换一个人跑同一份底稿，结果一致，且每条结论能指到哪条规则；规则发了新版，旧底稿仍能回查当时的版本，新底稿明确用新版；一位没写过脚本的同事，能独立用完，并能对任何一条提示问出「这条是谁定的、哪一版定的」。三件事都成立，方法才算从专家手里传到了团队手里。</p>
+<p>反过来，只要口径还只活在脚本和作者脑子里，所谓共享就只是把文件发给了别人。文件到了，方法没到。</p>
+<h2>小结</h2>
+<p>脚本能跑，证明的是专家的方法在专家手里成立；方法能传，要靠另一套形态：口径抽成声明式规则、版本化分发、底稿钉版本、更新确认留痕，工作台只管底稿、证据、权限和串联。个人经验进提示层，正式判定进规则层。把这一步做完，个人经验才变成团队资产。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "脚本能跑，不等于方法能传", "en": "A Script That Runs Is Not a Method That Transfers"}, "body": {"zh": "<p>结论先说：一位专家把自己的方法写成 Skill、配上脚本，在自己手里跑得很好，不等于这套方法已经能传给团队。脚本是个人经验的执行形态，不是团队资产的形态。要让方法变成团队标准，中间还差一步：把藏在脚本里的口径抽成声明式规则，版本化分发，底稿钉住规则版本。</p>\n<h2>现场：Excel 加 Skill，已经能做大部分</h2>\n<p>2026-12-23 前后的一次讨论里，事实先摆清楚了：一位高度配合的信审同事，用电子表格加自己写的财报 Skill，已经能完成大部分财报分析。她想把这套方法分享给没有 AI 基础的同事，这才有了图形化工作台的定位：工作台给信审同事用，报告只是演示层。</p>\n<p>但把她的 Skill 接进工作台时，卡点立刻出现：交接包里的公式是 Python 脚本，客户端导入时只读了说明内容，相邻的脚本模块没有被注册成可运行的工具。包格式检查能通过，功能却没有真的接上。更麻烦的是口径方向：固定样本上有一千多个取数位置、五百多行检查可追溯，可换一个文件顺序，取到的就可能是另一年的金额，这正是<a href=\"/writing/112-file-order-changes-amount\">第 112 篇《文件名换个顺序，金额就变了》</a>里那类反例。样本全过，也不能给真实解析背书。</p>\n<p>这不是谁写得不好。脚本在作者手里是对的，因为作者脑子里有一套没写下来的口径：哪一列是期末、哪个差额算异常、什么情况停下来问人。脚本执行的是这套口径，口径本身却不在脚本里，或者只以代码的形态存在，别人读不出来、审不了、也不敢改。</p>\n<h2>脚本形态的三个不可</h2>\n<p>把专家方法只以脚本形态交付，有三个结构性问题：</p>\n<ol><li>不可审：取数口径、勾稽公式、异常阈值全埋在代码里。业务上要确认「这条规则对不对」，先得有人把代码翻译回业务语言，审查成本高到没人审。</li><li>不可管：平台能登记一个独立技能，却管不了它的版本分发。谁在用哪一版、更新推给了谁、旧版要不要回退，全靠发文件和口头通知。</li><li>不可复现：一份底稿算完之后，规则悄悄更新了，三个月后有人问这份结论按什么口径算的，没人答得上来。结论还在，依据没了。</li></ol>\n<p>这三条和<a href=\"/writing/20-writing-skills\">第 20 篇《Skill 怎么写才有人用》</a>是两个阶段的问题：那篇讲一个 Skill 怎么写才会被复用，这篇讲复用开始之后，方法怎么从个人手里交到团队手里。</p>\n<h2>抽成规则，壳和规则分开</h2>\n<p>讨论里定的方向是：Skill 抽成声明式规则文件，工作台只做壳。</p>\n<ol><li>规则声明化：取数口径、公式、阈值、提示文案分开声明成规则，不写成过程代码。业务审查看规则文件，不看脚本。</li><li>版本化分发：规则文件带版本号，经平台统一分发。更新是发新版，不是换文件；谁还没更新，平台看得见。</li><li>底稿钉版本：每份底稿记录它用的规则版本。规则升级不追改旧底稿，旧结论永远能说清按哪一版算的，更新要经确认并留痕。</li><li>壳只管四件事：底稿、证据、权限、串联。多个 Skill 以规则形态挂载进来，壳不重写任何一家的口径。</li></ol>\n<p>还有一条分级纪律：个人经验只决定提示和阅读顺序，不形成正式规则。专家觉得「先看这一项」的习惯可以进提示层，但要变成所有人必须执行的判定，必须走规则的审查和版本流程。提示和规则混在一起，团队标准就会被个人习惯悄悄改写，还没人察觉。</p>\n<h2>验收：换人、换版、回查</h2>\n<p>这套形态好不好，不看架构图，看三件事：换一个人跑同一份底稿，结果一致，且每条结论能指到哪条规则；规则发了新版，旧底稿仍能回查当时的版本，新底稿明确用新版；一位没写过脚本的同事，能独立用完，并能对任何一条提示问出「这条是谁定的、哪一版定的」。三件事都成立，方法才算从专家手里传到了团队手里。</p>\n<p>反过来，只要口径还只活在脚本和作者脑子里，所谓共享就只是把文件发给了别人。文件到了，方法没到。</p>\n<h2>小结</h2>\n<p>脚本能跑，证明的是专家的方法在专家手里成立；方法能传，要靠另一套形态：口径抽成声明式规则、版本化分发、底稿钉版本、更新确认留痕，工作台只管底稿、证据、权限和串联。个人经验进提示层，正式判定进规则层。把这一步做完，个人经验才变成团队资产。</p>", "en": "<blockquote>Column: Knowledge Garden ｜ Collection: Agents &amp; Digital Humans ｜ Source: Risk due-diligence workbench and expert-skill solidification discussion (2026-12-23/24, desensitized) ｜ Status: Drafted · Coming soon</blockquote>\n<p>The conclusion first: an expert who turns her method into a skill with scripts, running well in her own hands, has not yet made that method transferable to a team. A script is the execution form of personal experience, not the form of a team asset. Turning a method into a team standard takes one more step: extract the conventions hidden in the script into declarative rules, distribute them by version, and pin every workpaper to the rule version it used.</p>\n<h2>The scene: spreadsheet plus skill already does most of it</h2>\n<p>In a discussion around 2026-12-23, the facts came first: a highly cooperative credit-review colleague, using a spreadsheet plus a financial-statement skill she wrote herself, could already do most of the financial analysis. She wanted to share that method with colleagues who have no AI background, and that set the positioning of the graphical workbench: the workbench is for credit-review colleagues; the report is only a demonstration layer.</p>\n<p>But connecting her skill into the workbench hit a snag immediately: the formulas in the handover package were Python scripts, and on import the client read only the documentation; the adjacent script modules were never registered as runnable tools. The package format check passed, yet the function was never actually connected. Worse was the convention risk: on fixed samples, over a thousand extraction points and more than five hundred check rows were traceable, but change the file order and the value extracted could be another year&#x27;s amount — the same class of counterexample as <a href=\"/writing/112-file-order-changes-amount\">No. 112, &quot;Swap Two Filenames, and the Amount Changes&quot;</a>. Passing every sample still cannot vouch for real-world parsing.</p>\n<p>This is not about anyone writing badly. The script is correct in its author&#x27;s hands because her head holds a set of unwritten conventions: which column is period-end, which difference counts as anomalous, when to stop and ask a human. The script executes those conventions, but the conventions themselves are not in the script — or exist only as code, which others cannot read, review, or dare to change.</p>\n<h2>The three impossibilities of script form</h2>\n<p>Delivering an expert method only as scripts has three structural problems:</p>\n<ol><li>Unreviewable: extraction conventions, reconciliation formulas, and anomaly thresholds are all buried in code. Confirming &quot;is this rule right&quot; in business terms first requires someone to translate code back into business language, and the review cost is high enough that nobody reviews.</li><li>Unmanageable: a platform can register a standalone skill but cannot manage its version distribution. Who is on which version, who received an update, whether to roll back — all of it runs on sending files and verbal notice.</li><li>Irreproducible: after a workpaper is computed, the rules quietly update, and three months later nobody can answer what conventions that conclusion was computed under. The conclusion remains; its basis is gone.</li></ol>\n<p>These are a different stage from <a href=\"/writing/20-writing-skills\">No. 20, &quot;Writing Skills People Actually Use&quot;</a>: that piece is about writing a skill so it gets reused; this one is about what happens after reuse begins — how a method passes from one person&#x27;s hands into the team&#x27;s.</p>\n<h2>Extract rules; separate shell from rules</h2>\n<p>The direction settled in discussion: extract the skill into declarative rule files, and let the workbench be only a shell.</p>\n<ol><li>Declarative rules: extraction conventions, formulas, thresholds, and prompt text are declared separately as rules, not written as procedural code. Business review reads rule files, not scripts.</li><li>Versioned distribution: rule files carry version numbers and are distributed uniformly through the platform. An update means publishing a new version, not swapping a file; who has not updated yet is visible to the platform.</li><li>Workpapers pin versions: every workpaper records the rule version it used. A rule upgrade never rewrites old workpapers; an old conclusion can always state which version produced it, and updates require confirmation with a trace left behind.</li><li>The shell owns four things: workpapers, evidence, permissions, and orchestration. Multiple skills mount in rule form; the shell rewrites nobody&#x27;s conventions.</li></ol>\n<p>One more grading discipline: personal experience decides prompts and reading order only; it does not form formal rules. An expert&#x27;s habit of &quot;look at this item first&quot; can live in the prompt layer, but becoming a judgment everyone must execute requires the rule review and versioning process. Mix prompts and rules together, and the team standard gets quietly rewritten by personal habit, with nobody noticing.</p>\n<h2>Acceptance: change the person, change the version, trace back</h2>\n<p>Whether this form works is not judged by architecture diagrams but by three things: a different person runs the same workpaper and gets the same result, with every conclusion pointing to a specific rule; rules publish a new version, old workpapers still trace back to their version, and new workpapers explicitly use the new one; a colleague who has never written a script can use it independently and, for any prompt, ask &quot;who set this, and in which version&quot;. When all three hold, the method has actually passed from the expert to the team.</p>\n<p>Conversely, as long as conventions live only in scripts and the author&#x27;s head, so-called sharing is just sending someone a file. The file arrived; the method did not.</p>\n<h2>Summary</h2>\n<p>A script that runs proves the expert&#x27;s method holds in the expert&#x27;s hands. A method that transfers needs a different form: conventions extracted into declarative rules, versioned distribution, workpapers pinned to versions, updates confirmed with traces, and a workbench that owns only workpapers, evidence, permissions, and orchestration. Personal experience goes to the prompt layer; formal judgments go to the rule layer. Finish that step, and personal experience becomes a team asset.</p>"}, "prev": {"url": "/writing/113-read-only-locks-writes", "t": {"zh": "「只读」锁的是写，不是读", "en": "Read-Only Locks Writes, Not Reads"}}, "next": {"url": "/writing/12-agent-memory-layers", "t": {"zh": "Agent 的记忆怎么做分层", "en": "Layered Memory for Agents"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"Agent 与数字人", column:"知识花园", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Agents & Digital Humans", column:"Garden", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
