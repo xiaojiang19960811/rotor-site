@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>能挂终端，不等于接管产品</title>
+    <link>https://www.rotor1996.top/writing/117-terminal-mount-not-takeover</link>
+    <guid>https://www.rotor1996.top/writing/117-terminal-mount-not-takeover</guid>
+    <pubDate>Wed, 30 Dec 2026 00:00:00 GMT</pubDate>
+    <description>编排工具能挂任意终端命令行，只证明能启动进程：桌面 Agent 无自有命令行入口时只能挂到底座裸内核，记忆画像、知识库选库、审批卡都带不过去，身份、审批、审计整层消失；默认免审批是工具替你做的产品决策。先补带身份审计的无界面入口，再谈编排。</description>
+  </item>
+  <item>
     <title>同名只是线索，不是身份</title>
     <link>https://www.rotor1996.top/writing/116-same-name-is-a-clue</link>
     <guid>https://www.rotor1996.top/writing/116-same-name-is-a-clue</guid>
