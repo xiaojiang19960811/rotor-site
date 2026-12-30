@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>买的是覆盖，还是校验 — rotor</title>
+<meta name="description" content="流水分析供应商把两件事捆在一张报价单里：覆盖是认识多少种银行格式，校验是读出的数字自不自洽。覆盖是库存，按实际分布估值，用不上的长尾不付租金；校验是恒等式：余额连续性、利息、统计三条自己做扎实，口径握在自己手里。伪造识别是供应商真护城河，写下复审触发条件，自研就是有边界的阶段性选择。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/118-coverage-or-verification">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "买的是覆盖，还是校验", "description": "流水分析供应商把两件事捆在一张报价单里：覆盖是认识多少种银行格式，校验是读出的数字自不自洽。覆盖是库存，按实际分布估值，用不上的长尾不付租金；校验是恒等式：余额连续性、利息、统计三条自己做扎实，口径握在自己手里。伪造识别是供应商真护城河，写下复审触发条件，自研就是有边界的阶段性选择。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2026-12-31", "mainEntityOfPage": "https://www.rotor1996.top/writing/118-coverage-or-verification"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">知识花园</span></div>
+  <div class="reader-body" id="reader-body"><h1>买的是覆盖，还是校验</h1><p>结论先说：评估一款文档解析服务，先把报价拆成两样东西：覆盖和校验。覆盖是它认识多少种格式，校验是它能不能证明读出来的数字自洽。2026-12-24 讨论银行流水分析走自研还是采购时，我们最后选了自研，理由不是自研更便宜，而是这两样东西里，真正值钱的那样我们自己能做，贵的那样我们用不上。</p>
+<h2>供应商卖的，其实是两件不同的事</h2>
+<p>流水分析的供应商，卖点通常写在一起：模板覆盖两万多家机构、服务几百家客户、带真实性校验。拆开看，这是两件性质完全不同的事。</p>
+<p><strong>覆盖</strong>解决的是长尾：每家银行的流水格式都不一样，表头、列序、日期写法、摘要字段各行其是。覆盖两万多家，意味着几乎任何一份流水拿来都能直接解析，不用为新格式停工。</p>
+<p><strong>校验</strong>解决的是可信：解析出来的数字，内部对不对得上。余额是不是逐笔连续，利息和本金、利率、期限对不对得上，汇总数和明细加总一不一致。这些是算术恒等式，和格式无关。</p>
+<p>把两件混在一张报价单里，决策就容易被最大的那个数字带走。两万多家听起来像护城河，但先要问：我们实际会遇到几家？</p>
+<h2>覆盖的价值，取决于你的分布</h2>
+<p>覆盖是库存。库存的价值不取决于总量，取决于周转。你一年实际碰到的银行格式，可能就是反复出现的那十几家，剩下的两万家是替别人备的货，你在为别人的长尾付租金。</p>
+<p>所以决策的第一步不是比功能，是数分布：把过去实际收到的流水按来源银行排一遍，看格式种类到底有多少、新增一种的频率有多高。分布窄、新增慢，覆盖就不值钱，遇到新格式时补一个解析器，是按次付费；分布宽、长尾不断，覆盖就是真金白银，该买。</p>
+<p>我们数完自己的分布，结论是先覆盖实际遇到的银行格式就够了，新增一家补一家。这不是省钱，是把钱花在周转率高的地方。</p>
+<h2>校验是恒等式，可以自己做扎实</h2>
+<p>校验这一半，性质正相反：它不依赖模板库，依赖的是把三条恒等式做扎实。</p>
+<ol><li>余额连续性：上一笔余额加减本笔金额，必须等于本笔余额。断一处，要么漏读，要么读错，要么流水本身被动过。</li><li>利息校验：利息金额要能被本金、利率、计息天数解释。解释不了的利息，是异常信号。</li><li>统计校验：汇总行和明细加总必须一致，分项和总计必须对得上。</li></ol>
+<p>这三条不认识任何一家银行的格式，却能抓住绝大多数读错和改数。它们是判定层的东西，口径应该握在自己手里：什么算异常、异常怎么提示、提示跟不跟到结论层，这些判断本来就该由使用方定义，而不是供应商的默认设置。</p>
+<p>这和<a href="/writing/112-file-order-changes-amount">第 112 篇《文件名换个顺序，金额就变了》</a>是同一条线：解析可以换、可以补，校验的验收标准不能含糊。同一批流水原序、改名乱序、再加一份重叠流水，跑三遍结果必须一致，这是自研方案上线前要过的验收，不是采购回来就自动成立的。</p>
+<h2>自研的边界，要提前说清</h2>
+<p>选自研不等于供应商毫无价值。真实性校验里有一部分是恒等式够不着的：流水是不是伪造的、印章和版式对不对、和银行留存版本一不一致。这类判断依赖样本库和渠道，恰恰是供应商的真护城河。</p>
+<p>所以决策要留一条复审线：如果业务长尾突然变宽，或者伪造流水成为主要风险、恒等式抓不住的那类问题开始出现，就重新评估采购。把触发条件写下来，自研就不是赌气，是一个有边界的阶段性选择。</p>
+<h2>小结</h2>
+<p>买还是自研，先拆报价：覆盖按你的实际分布估值，用不上的长尾不付租金；校验按恒等式估值，能自己定义口径的就自己做扎实。供应商最大的数字往往是覆盖，而你真正每天在用的，是校验。分清这两样，决策就从比功能变成了算分布。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "买的是覆盖，还是校验", "en": "Are You Buying Coverage, or Verification?"}, "body": {"zh": "<p>结论先说：评估一款文档解析服务，先把报价拆成两样东西：覆盖和校验。覆盖是它认识多少种格式，校验是它能不能证明读出来的数字自洽。2026-12-24 讨论银行流水分析走自研还是采购时，我们最后选了自研，理由不是自研更便宜，而是这两样东西里，真正值钱的那样我们自己能做，贵的那样我们用不上。</p>\n<h2>供应商卖的，其实是两件不同的事</h2>\n<p>流水分析的供应商，卖点通常写在一起：模板覆盖两万多家机构、服务几百家客户、带真实性校验。拆开看，这是两件性质完全不同的事。</p>\n<p><strong>覆盖</strong>解决的是长尾：每家银行的流水格式都不一样，表头、列序、日期写法、摘要字段各行其是。覆盖两万多家，意味着几乎任何一份流水拿来都能直接解析，不用为新格式停工。</p>\n<p><strong>校验</strong>解决的是可信：解析出来的数字，内部对不对得上。余额是不是逐笔连续，利息和本金、利率、期限对不对得上，汇总数和明细加总一不一致。这些是算术恒等式，和格式无关。</p>\n<p>把两件混在一张报价单里，决策就容易被最大的那个数字带走。两万多家听起来像护城河，但先要问：我们实际会遇到几家？</p>\n<h2>覆盖的价值，取决于你的分布</h2>\n<p>覆盖是库存。库存的价值不取决于总量，取决于周转。你一年实际碰到的银行格式，可能就是反复出现的那十几家，剩下的两万家是替别人备的货，你在为别人的长尾付租金。</p>\n<p>所以决策的第一步不是比功能，是数分布：把过去实际收到的流水按来源银行排一遍，看格式种类到底有多少、新增一种的频率有多高。分布窄、新增慢，覆盖就不值钱，遇到新格式时补一个解析器，是按次付费；分布宽、长尾不断，覆盖就是真金白银，该买。</p>\n<p>我们数完自己的分布，结论是先覆盖实际遇到的银行格式就够了，新增一家补一家。这不是省钱，是把钱花在周转率高的地方。</p>\n<h2>校验是恒等式，可以自己做扎实</h2>\n<p>校验这一半，性质正相反：它不依赖模板库，依赖的是把三条恒等式做扎实。</p>\n<ol><li>余额连续性：上一笔余额加减本笔金额，必须等于本笔余额。断一处，要么漏读，要么读错，要么流水本身被动过。</li><li>利息校验：利息金额要能被本金、利率、计息天数解释。解释不了的利息，是异常信号。</li><li>统计校验：汇总行和明细加总必须一致，分项和总计必须对得上。</li></ol>\n<p>这三条不认识任何一家银行的格式，却能抓住绝大多数读错和改数。它们是判定层的东西，口径应该握在自己手里：什么算异常、异常怎么提示、提示跟不跟到结论层，这些判断本来就该由使用方定义，而不是供应商的默认设置。</p>\n<p>这和<a href=\"/writing/112-file-order-changes-amount\">第 112 篇《文件名换个顺序，金额就变了》</a>是同一条线：解析可以换、可以补，校验的验收标准不能含糊。同一批流水原序、改名乱序、再加一份重叠流水，跑三遍结果必须一致，这是自研方案上线前要过的验收，不是采购回来就自动成立的。</p>\n<h2>自研的边界，要提前说清</h2>\n<p>选自研不等于供应商毫无价值。真实性校验里有一部分是恒等式够不着的：流水是不是伪造的、印章和版式对不对、和银行留存版本一不一致。这类判断依赖样本库和渠道，恰恰是供应商的真护城河。</p>\n<p>所以决策要留一条复审线：如果业务长尾突然变宽，或者伪造流水成为主要风险、恒等式抓不住的那类问题开始出现，就重新评估采购。把触发条件写下来，自研就不是赌气，是一个有边界的阶段性选择。</p>\n<h2>小结</h2>\n<p>买还是自研，先拆报价：覆盖按你的实际分布估值，用不上的长尾不付租金；校验按恒等式估值，能自己定义口径的就自己做扎实。供应商最大的数字往往是覆盖，而你真正每天在用的，是校验。分清这两样，决策就从比功能变成了算分布。</p>", "en": "<blockquote>Column: Garden ｜ Collection: Engineering ｜ Source: build-or-buy decision on bank statement analysis (2026-12-24, desensitized) ｜ Status: drafted, coming soon</blockquote>\n<p>The conclusion first: when evaluating a document-parsing service, split the quote into two things — coverage and verification. Coverage is how many formats it recognizes; verification is whether it can prove the numbers it read are internally consistent. On 2026-12-24, deciding whether bank statement analysis should be built in-house or bought, we chose to build. Not because building is cheaper, but because of the two things on the quote, the one that actually matters is the one we can do ourselves, and the expensive one is the one we would never use.</p>\n<h2>A vendor sells two different things as one</h2>\n<p>Statement-analysis vendors usually bundle their selling points: templates covering tens of thousands of institutions, hundreds of clients served, authenticity checks included. Unbundled, these are two things of entirely different natures.</p>\n<p><strong>Coverage</strong> solves the long tail: every bank formats its statements differently — headers, column order, date styles, memo fields all vary. Coverage of tens of thousands means almost any statement can be parsed on arrival, with no downtime for a new format.</p>\n<p><strong>Verification</strong> solves trust: do the parsed numbers agree with each other? Is the balance continuous transaction by transaction? Does the interest match principal, rate, and term? Do the totals equal the sum of the line items? These are arithmetic identities, independent of format.</p>\n<p>Bundle the two into one quote and the decision gets dragged by the biggest number. Tens of thousands of templates sounds like a moat, but the first question is: how many will we actually meet?</p>\n<h2>Coverage is worth what your distribution says</h2>\n<p>Coverage is inventory. Inventory is worth not its total, but its turnover. The bank formats you actually receive in a year may be the same dozen or so, recurring; the other tens of thousands are stock kept for someone else, and you would be paying rent on their long tail.</p>\n<p>So the first step is not comparing features, it is counting your distribution: sort the statements you have actually received by source bank, and look at how many formats there really are and how often a new one appears. A narrow distribution with slow additions makes coverage worth little — adding a parser when a new format shows up is pay-per-use. A wide distribution with a constant long tail makes coverage real money, and you should buy it.</p>\n<p>After counting our own distribution, the conclusion was that covering the bank formats we actually encounter is enough, adding one parser at a time as new ones appear. That is not thrift; it is spending where turnover is high.</p>\n<h2>Verification is identities, and you can build it solid</h2>\n<p>Verification is the opposite in nature: it does not depend on a template library, it depends on getting three identities right.</p>\n<ol><li>Balance continuity: previous balance plus or minus this transaction must equal this balance. A break anywhere means a missed row, a misread, or a statement that has been tampered with.</li><li>Interest checks: interest amounts must be explainable by principal, rate, and days. Unexplainable interest is an anomaly signal.</li><li>Statistical checks: summary rows must equal the sum of details; subtotals must reconcile with totals.</li></ol>\n<p>None of these knows any bank&#x27;s format, yet together they catch most misreads and altered numbers. They belong to the judgment layer, and their conventions should stay in your hands: what counts as an anomaly, how it is flagged, whether the flag reaches the conclusion — those definitions belong to the user, not to a vendor&#x27;s defaults.</p>\n<p>This is the same line as <a href=\"/writing/112-file-order-changes-amount\">No. 112, &quot;Swap Two Filenames, and the Amount Changes&quot;</a>: parsing can be swapped and extended, but verification acceptance cannot be vague. The same batch of statements in original order, renamed and shuffled, and with an overlapping statement added must produce identical results across three runs. That is the acceptance test a self-built solution must pass before launch; buying a service does not make it true automatically.</p>\n<h2>State the boundary of building in advance</h2>\n<p>Choosing to build does not mean the vendor has no value. Part of authenticity checking is beyond identities: whether a statement is forged, whether seals and layout are right, whether it matches the bank&#x27;s retained copy. Those judgments depend on sample libraries and channels — that is the vendor&#x27;s real moat.</p>\n<p>So the decision needs a review trigger written down: if the business long tail suddenly widens, or forged statements become the main risk — the class of problems identities cannot catch — re-evaluate buying. With the trigger stated, building is not stubbornness; it is a bounded, staged choice.</p>\n<h2>Summary</h2>\n<p>Build or buy, split the quote first: value coverage by your actual distribution, and do not pay rent on a long tail you never use; value verification by identities, and build solid whatever conventions you should define yourself. A vendor&#x27;s biggest number is usually coverage; what you use every day is verification. Tell the two apart, and the decision stops being a feature comparison and becomes counting your distribution.</p>"}, "prev": {"url": "/writing/116-same-name-is-a-clue", "t": {"zh": "同名只是线索，不是身份", "en": "A Shared Name Is a Clue, Not an Identity"}}, "next": {"url": "/writing/15-ui-claims-proof", "t": {"zh": "界面只讲能证明的话", "en": "UI Should Only Claim What's Proven"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"知识花园", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Garden", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>买的是覆盖，还是校验</title>
+    <link>https://www.rotor1996.top/writing/118-coverage-or-verification</link>
+    <guid>https://www.rotor1996.top/writing/118-coverage-or-verification</guid>
+    <pubDate>Thu, 31 Dec 2026 00:00:00 GMT</pubDate>
+    <description>流水分析供应商把两件事捆在一张报价单里：覆盖是认识多少种银行格式，校验是读出的数字自不自洽。覆盖是库存，按实际分布估值，用不上的长尾不付租金；校验是恒等式：余额连续性、利息、统计三条自己做扎实，口径握在自己手里。伪造识别是供应商真护城河，写下复审触发条件，自研就是有边界的阶段性选择。</description>
+  </item>
+  <item>
     <title>能挂终端，不等于接管产品</title>
     <link>https://www.rotor1996.top/writing/117-terminal-mount-not-takeover</link>
     <guid>https://www.rotor1996.top/writing/117-terminal-mount-not-takeover</guid>
