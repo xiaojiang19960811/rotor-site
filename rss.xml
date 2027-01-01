@@ -6,6 +6,13 @@
   <description>rotor 的写作存档：建造复盘、知识花园、实验日志。</description>
   <language>zh-CN</language>
   <item>
+    <title>续查不是重跑：恢复的是范围，不是记忆</title>
+    <link>https://www.rotor1996.top/writing/120-resume-is-not-rerun</link>
+    <guid>https://www.rotor1996.top/writing/120-resume-is-not-rerun</guid>
+    <pubDate>Sat, 02 Jan 2027 00:00:00 GMT</pubDate>
+    <description>一批按次计费的企业信息查询因额度不足中断，恢复时不能让模型凭记忆接着查：待查清单按原会话、原勾选范围和额度不足回执重建，人核对后手动发送；已查项凭同源回执按对象、方法和分页游标跳过，无记录也算已付费结论；被取消轮次的回执只防重复调用、不自动入稿；原会话缺失时不许凭模型叙述推定进度。</description>
+  </item>
+  <item>
     <title>同意方向，不等于采纳细节</title>
     <link>https://www.rotor1996.top/writing/119-agreement-is-not-adoption</link>
     <guid>https://www.rotor1996.top/writing/119-agreement-is-not-adoption</guid>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>续查不是重跑：恢复的是范围，不是记忆 — rotor</title>
+<meta name="description" content="一批按次计费的企业信息查询因额度不足中断，恢复时不能让模型凭记忆接着查：待查清单按原会话、原勾选范围和额度不足回执重建，人核对后手动发送；已查项凭同源回执按对象、方法和分页游标跳过，无记录也算已付费结论；被取消轮次的回执只防重复调用、不自动入稿；原会话缺失时不许凭模型叙述推定进度。">
+<link rel="canonical" href="https://www.rotor1996.top/writing/120-resume-is-not-rerun">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "续查不是重跑：恢复的是范围，不是记忆", "description": "一批按次计费的企业信息查询因额度不足中断，恢复时不能让模型凭记忆接着查：待查清单按原会话、原勾选范围和额度不足回执重建，人核对后手动发送；已查项凭同源回执按对象、方法和分页游标跳过，无记录也算已付费结论；被取消轮次的回执只防重复调用、不自动入稿；原会话缺失时不许凭模型叙述推定进度。", "inLanguage": "zh-CN", "author": {"@type": "Person", "name": "rotor"}, "datePublished": "2027-01-02", "mainEntityOfPage": "https://www.rotor1996.top/writing/120-resume-is-not-rerun"}</script>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<div class="cursor-dot" id="cdot"></div>
+<div class="cursor-trail" id="ctrail1"></div>
+<div class="cursor-trail" id="ctrail2"></div>
+<div class="cursor-trail" id="ctrail3"></div>
+<div class="cursor-ring" id="cring"></div>
+<nav class="art-nav">
+  <a class="logo" href="/">rotor<sup>®</sup></a>
+  <div class="mid">
+    <a class="lnk" href="/#writing" data-i18n="back">← 写作</a>
+    <div class="lang"><button id="btn-zh" class="on">中文</button><button id="btn-en">EN</button></div>
+  </div>
+</nav>
+<article class="art-wrap">
+  <div class="reader-top" id="reader-meta"><span class="col-tag">工程工具</span><span class="col-tag">知识花园</span></div>
+  <div class="reader-body" id="reader-body"><h1>续查不是重跑：恢复的是范围，不是记忆</h1><p>结论先说：一批按次计费的查询中途因额度不足停下，恢复时最容易做错的，是让模型「接着上次继续」。模型记得的是对话大意，不是查到哪了。2026-12-31 我们给尽调工作台定的续查规则只有一句：恢复的是原范围和已有回执，不是记忆。待查清单由系统按原会话、原勾选范围和额度不足的回执重建，人核对后手动发送，从中断项继续。已查过的凭回执跳过，没查完的不许凭印象补。</p>
+<h2>先分清两个动作：补查和续查</h2>
+<p>界面上两个按钮看起来像，语义完全不同。「补查一层」是主动新查：指定一家企业，查它的直接关系，范围由人当场决定。「续查未完成项」是恢复旧账：范围是上一轮勾选时就定好的，续查无权扩大，也无权缩小。把两者混成一个「再查一次」，后果是重复付费和范围漂移同时发生：查过的又查一遍，没勾选的被顺手带进来，账单和底稿一起对不上。</p>
+<p>所以续查的第一步不是发请求，是重建清单：上一轮选了什么、哪些已有有效回执、哪一项是被额度不足打断的、后面还有哪些没发出去。清单先给人看，人核对无误、在原会话手动发送，系统才从中断项往后走。自动续跑听起来省事，但计费查询的每一次调用都是花钱，发送动作留给人，是最后一道确认。</p>
+<h2>跳过已查，凭的是回执不是印象</h2>
+<p>去重的依据是回执本身。客户端和宿主共用同一份查询计划，按对象、方法和分页游标逐项比对：同源的有效回执直接跳过，包括明确返回「无记录」的那种。无记录也是一次已付费得到的结论，重查一遍只会再买一次同样的空。</p>
+<p>清单也不是静态的。续查过程中出现新的分页、或原范围内展开出新的分支，清单随之更新；但更新的边界仍是原范围，新分支超出原勾选的，不进清单。每次调用前再检查一次额度，再次不足就停在原地，等待下一次续查，而不是把剩下的请求一股脑发出去赌运气。在途请求撤不回来，能拦的只有还没发出的，这一点要在设计时说清，不能假装中断是瞬时的。</p>
+<p>这和<a href="/writing/100-polling-should-not-reissue-tickets">第 100 篇《轮询别顺手换票：一次 429 的复盘》</a>是同一条纪律：重试和续跑都必须先回答「上次到底成功了哪几步」，回答不了，就不许动。</p>
+<h2>被取消的回执：能防重复，不能自动入稿</h2>
+<p>还有一种中间状态：轮次被取消，但其中几项查询其实已经成功返回。这批回执的用途只有一个：下次续查时据此跳过，避免重复调用、重复付费。但它们不自动进入底稿。原因很简单：入稿要过身份、版本和去重三道校验，而被取消的轮次没有走完正常结束的批量回填流程。省钱和入稿是两件事：回执可以证明「这笔钱花过了」，不能证明「这条关系已经核对过」。</p>
+<p>正常结束的轮次则相反：有效关系批量回填，沿用同一套身份、版本、去重校验，已取得依据的部分先保存，未查完的对象在图上明确标出，不和「查过没有」混为一谈。</p>
+<h2>原会话不在，就不许推定进度</h2>
+<p>最克制的一条在边界上：原会话缺失时，不能凭模型生成的文字推定进度。模型在对话里说过「已查完大半」，那是叙述，不是账本；拿叙述当续查起点，漏查和重查都会发生，而且事后无从对账。尚无保存版本时，只能依赖当前窗口最近的一次查询会话；连这个都没有，就老老实实从头勾选，宁可多花一次确认，不编造一个断点。</p>
+<p>这条规则的代价是显性的：偶尔要重走一遍勾选。但它换来的是续查结果可审计：每一项为什么跳过、为什么重查，都能指到一张回执或一次勾选，而不是指到模型的一句话。</p>
+<h2>验证边界</h2>
+<p>这套续查在 2026-12-31 做了离线核验：重复拦截、分页、二次中断和批量回填都用模拟服务跑过，已有回执只读复核。没有发起真实的付费查询，所以「真实额度耗尽时与服务端的交互」这一段仍是未验证区，写在这里，不冒充已上线结论。</p>
+<h2>小结</h2>
+<p>续查的本质是恢复一份可核对的账：原范围定边界，已有回执定跳过，额度检查定停点，手动发送定责任。模型可以帮忙叙述，但断点只能由回执证明。恢复的是范围，不是记忆。</p></div>
+  <div class="prev-next" id="prev-next"></div>
+</article>
+<div class="art-foot"><span>© 2026 rotor®</span><span><a href="https://github.com/xiaojiang19960811/rotor-site" target="_blank" rel="noopener" style="color:var(--muted)">GitHub 开源</a></span><span id="busuanzi_container_site_pv" style="display:none">PV&nbsp;<span id="busuanzi_value_site_pv"></span></span><span id="busuanzi_container_site_uv" style="display:none">UV&nbsp;<span id="busuanzi_value_site_uv"></span></span><span data-i18n="license">CC BY-NC-ND · 转载请注明出处</span></div>
+<script>
+const LANG0 = localStorage.getItem('rotor-lang') || 'zh';
+let LANG = LANG0;
+const DATA = {"t": {"zh": "续查不是重跑：恢复的是范围，不是记忆", "en": "Resuming Is Not Rerunning: Restore the Scope, Not the Memory"}, "body": {"zh": "<p>结论先说：一批按次计费的查询中途因额度不足停下，恢复时最容易做错的，是让模型「接着上次继续」。模型记得的是对话大意，不是查到哪了。2026-12-31 我们给尽调工作台定的续查规则只有一句：恢复的是原范围和已有回执，不是记忆。待查清单由系统按原会话、原勾选范围和额度不足的回执重建，人核对后手动发送，从中断项继续。已查过的凭回执跳过，没查完的不许凭印象补。</p>\n<h2>先分清两个动作：补查和续查</h2>\n<p>界面上两个按钮看起来像，语义完全不同。「补查一层」是主动新查：指定一家企业，查它的直接关系，范围由人当场决定。「续查未完成项」是恢复旧账：范围是上一轮勾选时就定好的，续查无权扩大，也无权缩小。把两者混成一个「再查一次」，后果是重复付费和范围漂移同时发生：查过的又查一遍，没勾选的被顺手带进来，账单和底稿一起对不上。</p>\n<p>所以续查的第一步不是发请求，是重建清单：上一轮选了什么、哪些已有有效回执、哪一项是被额度不足打断的、后面还有哪些没发出去。清单先给人看，人核对无误、在原会话手动发送，系统才从中断项往后走。自动续跑听起来省事，但计费查询的每一次调用都是花钱，发送动作留给人，是最后一道确认。</p>\n<h2>跳过已查，凭的是回执不是印象</h2>\n<p>去重的依据是回执本身。客户端和宿主共用同一份查询计划，按对象、方法和分页游标逐项比对：同源的有效回执直接跳过，包括明确返回「无记录」的那种。无记录也是一次已付费得到的结论，重查一遍只会再买一次同样的空。</p>\n<p>清单也不是静态的。续查过程中出现新的分页、或原范围内展开出新的分支，清单随之更新；但更新的边界仍是原范围，新分支超出原勾选的，不进清单。每次调用前再检查一次额度，再次不足就停在原地，等待下一次续查，而不是把剩下的请求一股脑发出去赌运气。在途请求撤不回来，能拦的只有还没发出的，这一点要在设计时说清，不能假装中断是瞬时的。</p>\n<p>这和<a href=\"/writing/100-polling-should-not-reissue-tickets\">第 100 篇《轮询别顺手换票：一次 429 的复盘》</a>是同一条纪律：重试和续跑都必须先回答「上次到底成功了哪几步」，回答不了，就不许动。</p>\n<h2>被取消的回执：能防重复，不能自动入稿</h2>\n<p>还有一种中间状态：轮次被取消，但其中几项查询其实已经成功返回。这批回执的用途只有一个：下次续查时据此跳过，避免重复调用、重复付费。但它们不自动进入底稿。原因很简单：入稿要过身份、版本和去重三道校验，而被取消的轮次没有走完正常结束的批量回填流程。省钱和入稿是两件事：回执可以证明「这笔钱花过了」，不能证明「这条关系已经核对过」。</p>\n<p>正常结束的轮次则相反：有效关系批量回填，沿用同一套身份、版本、去重校验，已取得依据的部分先保存，未查完的对象在图上明确标出，不和「查过没有」混为一谈。</p>\n<h2>原会话不在，就不许推定进度</h2>\n<p>最克制的一条在边界上：原会话缺失时，不能凭模型生成的文字推定进度。模型在对话里说过「已查完大半」，那是叙述，不是账本；拿叙述当续查起点，漏查和重查都会发生，而且事后无从对账。尚无保存版本时，只能依赖当前窗口最近的一次查询会话；连这个都没有，就老老实实从头勾选，宁可多花一次确认，不编造一个断点。</p>\n<p>这条规则的代价是显性的：偶尔要重走一遍勾选。但它换来的是续查结果可审计：每一项为什么跳过、为什么重查，都能指到一张回执或一次勾选，而不是指到模型的一句话。</p>\n<h2>验证边界</h2>\n<p>这套续查在 2026-12-31 做了离线核验：重复拦截、分页、二次中断和批量回填都用模拟服务跑过，已有回执只读复核。没有发起真实的付费查询，所以「真实额度耗尽时与服务端的交互」这一段仍是未验证区，写在这里，不冒充已上线结论。</p>\n<h2>小结</h2>\n<p>续查的本质是恢复一份可核对的账：原范围定边界，已有回执定跳过，额度检查定停点，手动发送定责任。模型可以帮忙叙述，但断点只能由回执证明。恢复的是范围，不是记忆。</p>", "en": "<blockquote>Column: Garden ｜ Collection: Engineering ｜ Source: due-diligence workbench design for resuming company-information queries after quota ran out (2026-12-31, desensitized) ｜ Status: drafted, coming soon</blockquote>\n<p>The conclusion first: when a batch of pay-per-query lookups stops midway because the quota ran out, the easiest mistake in recovery is telling the model to &quot;continue from where you left off.&quot; What the model remembers is the gist of a conversation, not how far the queries got. On 2026-12-31 we set one rule for resuming in the due-diligence workbench: restore the original scope and the receipts already in hand, not the memory. The system rebuilds the pending list from the original session, the original selection, and the insufficient-quota receipt; a person checks it, sends it manually, and work continues from the interrupted item. What was already queried is skipped on receipt evidence; what was not finished is never filled in from impression.</p>\n<h2>Two different actions: extra lookup and resume</h2>\n<p>The two buttons look alike and mean entirely different things. &quot;Look up one more layer&quot; is a fresh, active query: name a company, fetch its direct relationships, scope decided by the person on the spot. &quot;Resume unfinished items&quot; settles an old account: the scope was fixed when the previous round was selected, and resuming may neither widen nor narrow it. Merging the two into one &quot;query again&quot; produces duplicate charges and scope drift at the same time: what was checked gets checked again, what was never selected gets swept in, and neither the bill nor the workpaper reconciles.</p>\n<p>So the first step of resuming is not sending requests, it is rebuilding the list: what the previous round selected, which items already hold valid receipts, which item the quota cutoff interrupted, and which were never sent. The list goes to a person first; only after they verify it and send it manually in the original session does the system proceed from the interrupted item. Automatic resumption sounds convenient, but every call in a metered query spends money, and leaving the send action to a person is the last confirmation gate.</p>\n<h2>Skipping what is done rests on receipts, not impressions</h2>\n<p>Deduplication rests on the receipts themselves. Client and host share one query plan and compare item by item by object, method, and pagination cursor: a valid receipt from the same source is skipped outright, including the kind that explicitly returned &quot;no records.&quot; No records is also a conclusion already paid for; querying again only buys the same emptiness twice.</p>\n<p>The list is not static either. New pages appearing during the resume, or new branches unfolding inside the original scope, update the list; but the boundary of those updates is still the original scope, and branches beyond the original selection do not enter it. Quota is checked again before each call, and if it runs out again the process stops in place and waits for the next resume, rather than firing off the remaining requests and hoping. In-flight requests cannot be recalled; only the unsent ones can be held, and the design must say so instead of pretending interruption is instantaneous.</p>\n<p>This is the same discipline as <a href=\"/writing/100-polling-should-not-reissue-tickets\">No. 100, &quot;Polling Should Not Reissue Tickets: A 429 Postmortem&quot;</a>: retries and resumes must first answer &quot;which steps actually succeeded last time,&quot; and if that cannot be answered, nothing moves.</p>\n<h2>Receipts from a cancelled round: prevent duplicates, never auto-file</h2>\n<p>There is an intermediate state: a round was cancelled, yet a few of its queries had already returned successfully. Those receipts have exactly one use: the next resume skips on their evidence, avoiding duplicate calls and duplicate charges. But they do not enter the workpaper automatically. The reason is simple: filing must pass identity, version, and deduplication checks, and a cancelled round never completed the batch backfill of a normal ending. Saving money and filing are two different things: a receipt can prove &quot;this money was spent,&quot; not &quot;this relationship has been verified.&quot;</p>\n<p>A normally finished round is the opposite: valid relationships backfill in batch under the same identity, version, and deduplication checks, the portion already backed by evidence is saved first, and unfinished objects are marked as such on the graph, never conflated with &quot;checked, nothing found.&quot;</p>\n<h2>If the original session is gone, progress must not be inferred</h2>\n<p>The most restrained rule sits at the boundary: when the original session is missing, progress must not be inferred from text the model generated. The model saying &quot;most of it is checked&quot; in conversation is narration, not a ledger; using narration as the resume point causes both missed and repeated queries, with no way to reconcile afterward. With no saved version yet, the only fallback is the most recent query session in the current window; if even that is absent, select from scratch honestly. One extra confirmation is cheaper than fabricating a breakpoint.</p>\n<p>The cost of this rule is explicit: occasionally the selection has to be walked again. What it buys is an auditable resume: every skip and every re-query points to a receipt or a selection, never to a sentence from the model.</p>\n<h2>Verification boundary</h2>\n<p>This resume design was verified offline on 2026-12-31: duplicate interception, pagination, a second interruption, and batch backfill all ran against a simulated service, with existing receipts reviewed read-only. No real paid query was issued, so the interaction with the service at the moment real quota runs out remains unverified territory, stated here rather than dressed up as a launched conclusion.</p>\n<h2>Summary</h2>\n<p>Resuming is restoring an auditable account: the original scope sets the boundary, existing receipts set the skips, quota checks set the stopping point, and manual sending sets the responsibility. The model may help narrate, but a breakpoint can only be proven by a receipt. Restore the scope, not the memory.</p>"}, "prev": {"url": "/writing/118-coverage-or-verification", "t": {"zh": "买的是覆盖，还是校验", "en": "Are You Buying Coverage, or Verification?"}}, "next": {"url": "/writing/15-ui-claims-proof", "t": {"zh": "界面只讲能证明的话", "en": "UI Should Only Claim What's Proven"}}};
+const STR = {
+  zh: {back:"← 写作", license:"CC BY-NC-ND · 转载请注明出处", prev:"← 上一篇", next:"下一篇 →", col:"工程工具", column:"知识花园", soon:"即将发布 · 敬请期待"},
+  en: {back:"← Writing", license:"CC BY-NC-ND · attribution required", prev:"← Prev", next:"Next →", col:"Engineering", column:"Garden", soon:"Coming soon"}
+};
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+let firstRender = true; /* 首屏中文由服务端直出,首次中文渲染时跳过正文注入 */
+function render(){
+  const t = STR[LANG], a = DATA;
+  document.documentElement.lang = LANG==='zh' ? 'zh-CN' : 'en';
+  document.getElementById('btn-zh').classList.toggle('on', LANG==='zh');
+  document.getElementById('btn-en').classList.toggle('on', LANG==='en');
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    const k = el.getAttribute('data-i18n'); if(t[k]!==undefined) el.innerHTML = t[k];
+  });
+  document.title = esc(a.t[LANG]) + ' — rotor';
+  if(!firstRender || LANG!=='zh'){
+    document.getElementById('reader-meta').innerHTML =
+      '<span class="col-tag">'+esc(t.col)+'</span><span class="col-tag">'+esc(t.column)+'</span>';
+    document.getElementById('reader-body').innerHTML =
+      '<h1>'+esc(a.t[LANG])+'</h1>' + a.body[LANG];
+  }
+  firstRender = false;
+  const pn = document.getElementById('prev-next');
+  let h = '';
+  if(a.prev) h += '<a href="'+a.prev.url+'"><span>'+t.prev+'</span>'+esc(a.prev.t[LANG])+'</a>';
+  if(a.next) h += '<a class="nx" href="'+a.next.url+'"><span>'+t.next+'</span>'+esc(a.next.t[LANG])+'</a>';
+  pn.innerHTML = h;
+  pn.style.display = h ? 'flex' : 'none';
+}
+document.getElementById('btn-zh').onclick = ()=>{ LANG='zh'; localStorage.setItem('rotor-lang','zh'); render(); };
+document.getElementById('btn-en').onclick = ()=>{ LANG='en'; localStorage.setItem('rotor-lang','en'); render(); };
+render();
+</script>
+<script src="/assets/cursor.js" defer></script>
+<script async src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "6190442ea18c4decaf7f82dde003bc6b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
